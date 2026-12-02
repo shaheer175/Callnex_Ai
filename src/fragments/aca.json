@@ -85,5 +85,10 @@
         }
       ]
     }
-  ]
+  ],
+  "service": {
+    "name": "ACA health insurance leads and live transfers",
+    "serviceType": "Insurance lead generation",
+    "description": "ACA marketplace health insurance callback leads and live transfers for licensed health insurance agents."
+  }
 }

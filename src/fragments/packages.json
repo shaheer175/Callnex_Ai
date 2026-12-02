@@ -31,5 +31,10 @@
         }
       ]
     }
-  ]
+  ],
+  "service": {
+    "name": "Insurance lead and live transfer packages",
+    "serviceType": "Insurance lead generation",
+    "description": "Starter, Professional and Elite packages of callback leads, live transfers and pre-closed applications for Final Expense, Medicare, ACA, Mortgage Protection and IUL, plus custom quotes."
+  }
 }

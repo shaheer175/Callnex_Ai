@@ -85,5 +85,10 @@
         }
       ]
     }
-  ]
+  ],
+  "service": {
+    "name": "Final expense leads, live transfers and pre-closed applications",
+    "serviceType": "Insurance lead generation",
+    "description": "Final expense callback leads, live transfers and pre-closed applications for licensed life insurance agents, scoped by state and call hours."
+  }
 }

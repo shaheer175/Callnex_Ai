@@ -85,5 +85,10 @@
         }
       ]
     }
-  ]
+  ],
+  "service": {
+    "name": "Medicare leads and live transfers",
+    "serviceType": "Insurance lead generation",
+    "description": "Medicare Advantage, Medigap and Part D callback leads and live transfers for licensed Medicare agents, scoped by state, age range and call hours."
+  }
 }

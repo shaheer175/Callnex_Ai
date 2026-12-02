@@ -3,7 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { CATALOG } from '../functions/_lib/data.js';
-import { GUIDES } from '../src/content/guides.js';
+import { GUIDES, TOPICS } from '../src/content/guides.js';
+import { GLOSSARY } from '../src/content/glossary.js';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
@@ -17,7 +18,7 @@ const graphNodes = (html) => ld(html).flatMap((b) => b['@graph'] || [b]);
 describe('built site', () => {
   it('has all pages', () => {
     const r = pages.map(route).sort();
-    for (const p of ['/', '/medicare', '/final-expense', '/aca', '/mortgage-protection', '/iul', '/packages', '/aged-leads', '/checkout', '/guides', '/about', ...GUIDES.map((g) => `/guides/${g.slug}`)]) {
+    for (const p of ['/', '/medicare', '/final-expense', '/aca', '/mortgage-protection', '/iul', '/packages', '/aged-leads', '/checkout', '/guides', '/about', '/faq', '/glossary', '/tools/lead-cost-calculator', ...GUIDES.map((g) => `/guides/${g.slug}`)]) {
       expect(r).toContain(p);
     }
   });
@@ -96,6 +97,56 @@ describe('built site', () => {
       const t = decode(read(f)).toLowerCase();
       for (const w of ['testimonial', 'award-winning', '5-star', 'five-star', 'guaranteed results', 'never sold leads']) expect(t, `${route(f)}: ${w}`).not.toContain(w);
     }
+  });
+
+  it('vertical and product pages carry a Service node (no prices) linked to the Organization', () => {
+    for (const r of ['medicare', 'final-expense', 'aca', 'mortgage-protection', 'iul', 'aged-leads', 'packages']) {
+      const svc = graphNodes(read(join(DIST, `${r}.html`))).find((n) => n['@type'] === 'Service');
+      expect(svc, r).toMatchObject({ provider: { '@id': 'https://callnexai.com/#organization' }, url: `https://callnexai.com/${r}` });
+      expect(svc.offers, r).toBeUndefined();
+    }
+  });
+
+  it('every page has exactly one Organization node and at most one FAQPage', () => {
+    for (const f of pages) {
+      const nodes = graphNodes(read(f));
+      expect(nodes.filter((n) => n['@type'] === 'Organization').length, route(f)).toBe(1);
+      expect(nodes.filter((n) => n['@type'] === 'FAQPage').length, route(f)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('every guide has a topic shown on /guides, and glossary terms are in a DefinedTermSet', () => {
+    const idx = read(join(DIST, 'guides.html'));
+    for (const g of GUIDES) { expect(TOPICS, g.slug).toContain(g.topic); expect(idx).toContain(`href="/guides/${g.slug}"`); }
+    const set = graphNodes(read(join(DIST, 'glossary.html'))).find((n) => n['@type'] === 'DefinedTermSet');
+    expect(set.hasDefinedTerm.length).toBe(GLOSSARY.length);
+  });
+
+  it('glossary and guide links point to pages that exist', () => {
+    const routes = new Set(pages.map(route));
+    for (const t of GLOSSARY) if (t.link) expect(routes.has(t.link[0]), t.link[0]).toBe(true);
+    for (const f of pages) {
+      for (const m of read(f).matchAll(/href="(\/[^"#?]*)"/g)) {
+        const h = m[1];
+        if (h.startsWith('/assets/') || h.startsWith('/api/') || h === '/admin' || /\.txt$|\.xml$/.test(h)) continue;
+        expect(routes.has(h), `${route(f)} -> ${h}`).toBe(true);
+      }
+    }
+  });
+
+  it('llms.txt and llms-full.txt list every guide; footer links the resources', () => {
+    const llms = read(join(DIST, 'llms.txt')); const full = read(join(DIST, 'llms-full.txt'));
+    for (const g of GUIDES) { expect(llms).toContain(`https://callnexai.com/guides/${g.slug}`); expect(full).toContain(g.answer); }
+    expect(llms).toContain('https://callnexai.com/glossary'); expect(full).toContain('# Insurance lead glossary');
+    for (const f of pages) if (read(f).includes('class="footer"')) expect(read(f), route(f)).toContain('href="/tools/lead-cost-calculator"');
+  });
+
+  it('sitemap lastmod uses real content dates, not the build time', () => {
+    const sm = read(join(DIST, 'sitemap-0.xml'));
+    const today = new Date().toISOString().slice(0, 10);
+    for (const g of GUIDES) expect(sm).toContain(`<loc>https://callnexai.com/guides/${g.slug}</loc><lastmod>${g.reviewed}`);
+    expect(sm).not.toMatch(/<lastmod>\d{4}-\d\d-\d\dT(?!00:00:00\.000Z)/);
+    expect(today).toBeTruthy();
   });
 
   it('checkout is noindex and excluded from the sitemap', () => {

@@ -85,5 +85,10 @@
         }
       ]
     }
-  ]
+  ],
+  "service": {
+    "name": "Mortgage protection leads",
+    "serviceType": "Insurance lead generation",
+    "description": "Mortgage protection callback leads for licensed life insurance agents, with live transfers by custom quote."
+  }
 }

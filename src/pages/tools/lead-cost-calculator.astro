@@ -1,0 +1,114 @@
+---
+import ContentPage from '../../layouts/ContentPage.astro';
+import { SITE } from '../../lib/seo.js';
+
+const url = `${SITE}/tools/lead-cost-calculator`;
+const REVIEWED = '2026-12-02';
+const meta = {
+  title: 'Insurance Lead Cost & ROI Calculator for Agents | CallNexAI',
+  description: 'Free calculator for insurance agents: enter spend, leads, contacts and placed policies to get contact rate, cost per contact, cost per placed policy and ROI for any lead source.',
+  path: '/tools/lead-cost-calculator',
+  pageType: 'WebPage',
+  lastReviewed: REVIEWED,
+  jsonld: [
+    {
+      '@type': 'WebApplication',
+      '@id': `${url}#app`,
+      name: 'Insurance lead cost and ROI calculator',
+      url,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Any (runs in the browser)',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      publisher: { '@id': `${SITE}/#organization` },
+      description: 'Calculates contact rate, placement rate, cost per contact, cost per placed policy and ROI for an insurance lead source.',
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE}/guides` },
+        { '@type': 'ListItem', position: 3, name: 'Lead cost calculator', item: url },
+      ],
+    },
+  ],
+};
+---
+<ContentPage meta={meta}>
+  <section class="section guide">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><a href="/guides">Guides</a><i>/</i><span aria-current="page">Lead cost calculator</span></nav>
+      <p class="kicker">Free tool</p>
+      <h1>Insurance lead cost <span class="grad">&amp; ROI calculator</span></h1>
+
+      <div class="answer-box panel">
+        <p class="kicker">Quick answer</p>
+        <h2>How do you calculate cost per placed policy?</h2>
+        <p>Divide the total amount you spent on a lead source by the number of issued, paid policies it produced. For example, spending 1,500 dollars and placing 8 policies gives a cost per placed policy of 187.50 dollars. Compare this number across sources instead of cost per lead, because it reflects both price and quality.</p>
+      </div>
+
+      <form class="panel calc-tool" id="leadCalc" autocomplete="off" novalidate>
+        <div class="calc-grid">
+          <div class="field"><label for="lc-spend">Total spend (USD)</label><input id="lc-spend" type="number" inputmode="decimal" min="0" step="any" value="1500"></div>
+          <div class="field"><label for="lc-leads">Leads or transfers bought</label><input id="lc-leads" type="number" inputmode="numeric" min="0" step="1" value="100"></div>
+          <div class="field"><label for="lc-contacts">Contacts reached</label><input id="lc-contacts" type="number" inputmode="numeric" min="0" step="1" value="40"></div>
+          <div class="field"><label for="lc-placed">Placed policies</label><input id="lc-placed" type="number" inputmode="numeric" min="0" step="1" value="8"></div>
+          <div class="field full"><label for="lc-rev">Average revenue per placed policy (USD) <span class="opt">optional, e.g. first-year commission</span></label><input id="lc-rev" type="number" inputmode="decimal" min="0" step="any" value="412.5"></div>
+        </div>
+        <div class="lc-out" aria-live="polite">
+          <div><span>Cost per lead</span><b id="o-cpl">-</b></div>
+          <div><span>Contact rate</span><b id="o-cr">-</b></div>
+          <div><span>Cost per contact</span><b id="o-cpc">-</b></div>
+          <div><span>Placement rate</span><b id="o-pr">-</b></div>
+          <div class="hl"><span>Cost per placed policy</span><b id="o-cpp">-</b></div>
+          <div class="hl"><span>ROI</span><b id="o-roi">-</b></div>
+        </div>
+        <p class="help">Sample numbers are pre-filled to show the math; they are not typical results. Nothing you type leaves your browser.</p>
+      </form>
+
+      <div class="prose">
+        <h2>How the calculator works</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Result</th><th>Formula</th></tr></thead>
+          <tbody>
+            <tr><td>Cost per lead</td><td>Spend ÷ leads bought</td></tr>
+            <tr><td>Contact rate</td><td>Contacts ÷ leads bought</td></tr>
+            <tr><td>Cost per contact</td><td>Spend ÷ contacts</td></tr>
+            <tr><td>Placement rate</td><td>Placed policies ÷ leads bought</td></tr>
+            <tr><td>Cost per placed policy</td><td>Spend ÷ placed policies</td></tr>
+            <tr><td>ROI</td><td>(Placed policies × revenue per policy − spend) ÷ spend</td></tr>
+          </tbody>
+        </table></div>
+        <h2>Tips for accurate numbers</h2>
+        <ul>
+          <li>Count <b>placed</b> (issued and paid) policies, not submitted applications.</li>
+          <li>Give every source the same follow-up cadence and time window before comparing. See <a href="/guides/how-to-work-insurance-leads">how to work insurance leads</a>.</li>
+          <li>Subtract expected chargebacks from revenue if policies lapse early.</li>
+          <li>Run the calculator once per source and lead type: callback leads, <a href="/guides/how-to-prepare-for-insurance-live-transfers">live transfers</a>, <a href="/guides/what-are-aged-insurance-leads">aged leads</a>.</li>
+        </ul>
+        <p>Read the full explanation in <a href="/guides/how-to-calculate-insurance-lead-roi">how to calculate insurance lead ROI</a>, look up terms in the <a href="/glossary">glossary</a>, or compare <a href="/packages">packages</a>.</p>
+      </div>
+      <p class="guide-note">This calculator is for planning only. It does not predict results and is not financial, legal or insurance advice.</p>
+    </div>
+  </section>
+  <script is:inline>
+    (function () {
+      var f = document.getElementById('leadCalc'); if (!f) return;
+      var $ = function (id) { return document.getElementById(id); };
+      var num = function (id) { var v = parseFloat($(id).value); return isFinite(v) && v >= 0 ? v : 0; };
+      var usd = function (v) { return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+      var pct = function (v) { return (v * 100).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '%'; };
+      function calc() {
+        var s = num('lc-spend'), l = num('lc-leads'), c = num('lc-contacts'), p = num('lc-placed'), r = num('lc-rev');
+        $('o-cpl').textContent = l ? usd(s / l) : '-';
+        $('o-cr').textContent = l ? pct(c / l) : '-';
+        $('o-cpc').textContent = c ? usd(s / c) : '-';
+        $('o-pr').textContent = l ? pct(p / l) : '-';
+        $('o-cpp').textContent = p ? usd(s / p) : '-';
+        $('o-roi').textContent = s && r ? pct((p * r - s) / s) : '-';
+      }
+      f.addEventListener('input', calc); f.addEventListener('submit', function (e) { e.preventDefault(); });
+      calc();
+    })();
+  </script>
+</ContentPage>
