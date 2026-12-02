@@ -588,3 +588,18 @@ export async function loadAppt(env, id) {
     return e ? { id, created: e.time, status: 'new', ...e.data } : null;
   } catch { return null; }
 }
+
+/* ------------------------------------------------------------------ admin password (PBKDF2-SHA256) */
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const fromHex = (s) => new Uint8Array(String(s).match(/../g).map((x) => parseInt(x, 16)));
+/** Stored format: pbkdf2$<iterations>$<salt hex>$<hash hex>. Cloudflare Workers allow at most 100000 iterations. */
+export async function hashPassword(password, saltHex = toHex(crypto.getRandomValues(new Uint8Array(16))), iterations = 100000) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: fromHex(saltHex), iterations }, key, 256);
+  return `pbkdf2$${iterations}$${saltHex}$${toHex(bits)}`;
+}
+export async function verifyPassword(password, stored) {
+  const m = /^pbkdf2\$(\d{1,6})\$([a-f0-9]{32})\$([a-f0-9]{64})$/.exec(String(stored || ''));
+  if (!m || !password) return false;
+  return timingSafeEqual(await hashPassword(password, m[2], Number(m[1])), String(stored));
+}

@@ -1,24 +1,28 @@
 /*
- * /admin - CallNexAI admin (port of admin.php).
- *  Login with the ADMIN_KEY secret. Session = signed HttpOnly cookie (8 h). Every POST carries a CSRF token.
+ * /admin - CallNexAI CRM.
+ *  Login: username + password (secrets ADMIN_USER and ADMIN_PASS_HASH = PBKDF2 hash, see scripts/hash-password.mjs).
+ *  Session = signed HttpOnly cookie (8 h, key = ADMIN_SESSION_SECRET or ADMIN_KEY). Every POST carries a CSRF token.
+ *  Dashboard: KPI cards, recent orders and appointments.
  *  Orders: pipeline Pending -> Active (admin confirms payment received + work started) -> Delivered (admin completes).
- *          Tabs per status, search, full order details and a timestamped status history.
- *  Appointments: requests from the appointment forms + chat assistant, New -> Contacted -> Closed, with search.
- *  Aged leads tab: prices (shared / exclusive), stock, previously-sold, states, on/off, budgets, min order -> KV key "aged".
+ *          Board and table views, search, detail drawer with a timestamped status history.
+ *  Appointments: requests from the appointment forms + chat assistant, New -> Contacted -> Closed.
+ *  Aged leads: prices, stock, previously-sold, states, on/off, budgets, min order -> KV key "aged".
  */
 import { AGED_DEFAULT } from './_lib/data.js';
 import { h, fmtMoney, clean, hmacHex, timingSafeEqual, rateLimit, agedCfg, listOrders, loadOrder, saveOrder, readBody,
-  ORDER_STAGES, orderStage, setOrderStage, APPT_STAGES, listAppts, loadAppt, saveAppt } from './_lib/core.js';
+  ORDER_STAGES, orderStage, setOrderStage, APPT_STAGES, listAppts, loadAppt, saveAppt, verifyPassword } from './_lib/core.js';
 
 const COOKIE = 'cnxadmin';
 const TTL = 8 * 3600;
 
-async function sign(env, exp) { return hmacHex(`admin:${env.ADMIN_KEY}`, `session.${exp}`); }
-async function csrfFor(env, exp) { return hmacHex(`admin:${env.ADMIN_KEY}`, `csrf.${exp}`); }
+const secret = (env) => env.ADMIN_SESSION_SECRET || env.ADMIN_KEY || '';
+const configured = (env) => !!(env.ADMIN_USER && env.ADMIN_PASS_HASH && secret(env));
+async function sign(env, exp) { return hmacHex(`admin:${secret(env)}`, `session.${exp}`); }
+async function csrfFor(env, exp) { return hmacHex(`admin:${secret(env)}`, `csrf.${exp}`); }
 
 /** Returns the session expiry (number) when the cookie is valid, else 0. */
 export async function sessionExp(env, request) {
-  if (!env.ADMIN_KEY) return 0;
+  if (!configured(env)) return 0;
   const m = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)cnxadmin=(\d+)\.([a-f0-9]{64})/);
   if (!m) return 0;
   const exp = Number(m[1]);
@@ -26,207 +30,316 @@ export async function sessionExp(env, request) {
   return timingSafeEqual(await sign(env, exp), m[2]) ? exp : 0;
 }
 
-function page(body, status = 200, extra = {}) {
+/* ------------------------------------------------------------------ look */
+const CSS = `
+:root{--bg:#030d09;--side:#051510;--card:#0a1f17;--card2:#0d271d;--line:rgba(113,232,189,.16);--line2:rgba(113,232,189,.3);--mint:#71e8bd;--em:#13bd86;--txt:#e9fff6;--mut:#8db3a3;--amber:#ffd78a;--blue:#a9d4ff;--red:#ffb3b3}
+*{box-sizing:border-box}html,body{margin:0}body{background:radial-gradient(1200px 600px at 85% -10%,rgba(19,189,134,.13),transparent 60%),var(--bg);color:var(--txt);font:14.5px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.side{background:linear-gradient(180deg,#06190f,#030d09);border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 22px;font-weight:800;font-size:17px;letter-spacing:.01em;color:var(--txt)}.brand small{display:block;font-weight:500;font-size:11.5px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.cube{width:30px;height:30px;position:relative;transform-style:preserve-3d;animation:spin 14s linear infinite;flex:none}
+.cube i{position:absolute;inset:0;border:1.5px solid var(--mint);background:rgba(19,189,134,.14);box-shadow:inset 0 0 10px rgba(113,232,189,.35)}
+.cube i:nth-child(1){transform:translateZ(15px)}.cube i:nth-child(2){transform:rotateY(180deg) translateZ(15px)}.cube i:nth-child(3){transform:rotateY(90deg) translateZ(15px)}.cube i:nth-child(4){transform:rotateY(-90deg) translateZ(15px)}.cube i:nth-child(5){transform:rotateX(90deg) translateZ(15px)}.cube i:nth-child(6){transform:rotateX(-90deg) translateZ(15px)}
+.cube-wrap{perspective:240px;display:inline-grid;place-items:center;width:34px;height:34px;flex:none}.cube{display:block}
+@keyframes spin{from{transform:rotateX(-22deg) rotateY(0)}to{transform:rotateX(-22deg) rotateY(360deg)}}
+.side a.nv{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;color:var(--mut);font-weight:600}.side a.nv:hover{background:rgba(113,232,189,.07);color:var(--txt);text-decoration:none}
+.side a.nv.on{background:linear-gradient(90deg,rgba(19,189,134,.22),rgba(19,189,134,.06));color:var(--txt);box-shadow:inset 2px 0 0 var(--mint)}
+.side a.nv svg{width:18px;height:18px;flex:none}.side a.nv b{margin-left:auto;font-size:11.5px;background:rgba(255,190,80,.16);color:var(--amber);padding:1px 8px;border-radius:999px}
+.side form{margin-top:auto}
+.main{padding:28px 32px 70px;min-width:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.head h1{margin:0;font-size:24px;letter-spacing:-.01em}.mut{color:var(--mut)}
+.msg{padding:11px 15px;border:1px solid var(--line2);border-radius:12px;background:rgba(19,189,134,.12);margin-bottom:18px}
+.btn,button{font:inherit;font-weight:700;padding:9px 15px;border-radius:10px;border:0;background:linear-gradient(180deg,#8ff0cc,#5fdcae);color:#03231a;cursor:pointer;white-space:nowrap}
+.btn.ghost,button.ghost{background:transparent;color:var(--mint);border:1px solid var(--line2)}.btn.sm,button.sm{padding:6px 11px;font-size:13px}
+button:hover{filter:brightness(1.07)}
+input,select,textarea{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:#04140e;color:var(--txt);min-width:0}
+input:focus,select:focus{outline:2px solid rgba(113,232,189,.5);outline-offset:1px}
+.panel{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;margin-bottom:16px}.pad{padding:18px}.scroll{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin-bottom:20px}
+.kpi{position:relative;padding:18px 18px 16px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,var(--card2),var(--card));overflow:hidden;transition:transform .25s,box-shadow .25s,border-color .25s;color:var(--txt)}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.35);border-color:var(--line2);text-decoration:none}
+.kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,var(--glow,rgba(19,189,134,.35)),transparent 70%)}
+.kpi span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:700}.kpi b{display:block;font-size:30px;margin-top:6px;letter-spacing:-.02em}.kpi small{color:var(--mut)}
+.k-pending{--glow:rgba(255,190,80,.3)}.k-active{--glow:rgba(80,170,255,.3)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 6px}.ph h2{margin:0;font-size:15.5px}
+table{width:100%;border-collapse:collapse}th{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:left;padding:10px 14px;font-weight:700;white-space:nowrap}
+td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:middle}tr.row:hover td{background:rgba(113,232,189,.04)}td a.rowlink{color:var(--txt);font-weight:700}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--line2);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.st-pending,.st-new,.unpaid{background:rgba(255,190,80,.12);border-color:rgba(255,190,80,.45);color:var(--amber)}
+.st-active,.st-contacted{background:rgba(80,170,255,.13);border-color:rgba(80,170,255,.45);color:var(--blue)}
+.st-delivered,.st-closed,.paid{background:rgba(19,189,134,.2);color:var(--mint)}.st-cancelled,.refunded{background:rgba(255,90,90,.12);border-color:rgba(255,90,90,.4);color:var(--red)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.tools form{display:flex;gap:8px;flex:1 1 320px}.tools input[type=search]{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:11px;overflow:hidden}.seg a{padding:8px 14px;color:var(--mut);font-weight:600}.seg a.on{background:rgba(113,232,189,.16);color:var(--txt)}.seg a:hover{text-decoration:none;color:var(--txt)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.tabs a{padding:7px 13px;border-radius:999px;border:1px solid var(--line);color:var(--mut);font-weight:600}.tabs a.on{background:rgba(113,232,189,.16);border-color:var(--line2);color:var(--txt)}.tabs a:hover{text-decoration:none}.tabs a i{font-style:normal;margin-left:5px;font-size:12px;opacity:.8}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.col{background:rgba(5,21,16,.7);border:1px solid var(--line);border-radius:16px;padding:12px}
+.col h3{display:flex;align-items:center;gap:8px;margin:2px 4px 12px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}.col h3 i{font-style:normal;margin-left:auto;color:var(--mut);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.oc{display:block;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:13px;padding:12px 13px;margin-bottom:10px;transition:transform .2s,border-color .2s}
+.oc:hover{transform:translateY(-2px);border-color:var(--line2)}
+.oc .t{display:flex;justify-content:space-between;gap:8px}.oc .t a{color:var(--txt);font-weight:700}.oc .t b{color:var(--mint)}
+.oc p{margin:3px 0 9px;color:var(--mut);font-size:13px}.oc .f{display:flex;justify-content:space-between;align-items:center;gap:8px}.oc .f small{color:var(--mut);font-size:12px}
+.empty{padding:16px;color:var(--mut);text-align:center;font-size:13px;border:1px dashed var(--line);border-radius:12px}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(2px);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);background:#061a12;border-left:1px solid var(--line2);z-index:41;overflow-y:auto;padding:22px 24px 40px;animation:slide .28s ease-out;box-shadow:-20px 0 50px rgba(0,0,0,.4)}
+@keyframes slide{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+.drawer .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.drawer h2{margin:0 0 4px;font-size:20px}.x{font-size:22px;line-height:1;padding:4px 10px;border:1px solid var(--line2);border-radius:10px;color:var(--mut)}
+.drawer h3{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:22px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px}.grid div span{display:block;font-size:12px;color:var(--mut)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}.acts form{display:inline}
+.item{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:9px;background:rgba(3,12,8,.5)}.item h4{margin:0 0 2px;font-size:14.5px}.item small{color:var(--mut)}
+.cfg{margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px;font-size:13.5px}.cfg div span{display:block;font-size:11.5px;color:var(--mut)}
+.tot{display:flex;justify-content:flex-end;gap:16px;margin-top:6px;color:var(--mut);flex-wrap:wrap}.tot b{color:var(--txt)}
+ol.tl{list-style:none;margin:0;padding:0 0 0 4px}ol.tl li{position:relative;padding:0 0 12px 22px;border-left:1px solid var(--line2)}ol.tl li:last-child{border-left-color:transparent}ol.tl li::before{content:"";position:absolute;left:-6px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px rgba(113,232,189,.6)}ol.tl span{display:block;color:var(--mut);font-size:12.5px}
+form.inline{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}
+table.ag{font-size:13px}table.ag td{padding:6px 8px}table.ag th{padding:6px 8px}table.ag input[type=text]{padding:6px 8px;width:auto}
+pre{white-space:pre-wrap;font-size:12px;color:var(--mut);margin:0}
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.lcard{width:min(400px,100%);padding:30px 28px;border-radius:20px;border:1px solid var(--line2);background:linear-gradient(170deg,rgba(13,39,29,.92),rgba(6,22,15,.92));box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(113,232,189,.05) inset}
+.lcard .cube-wrap{perspective:300px;display:grid;place-items:center;width:100%;height:76px;margin-bottom:6px}.lcard .cube{width:42px;height:42px}.lcard .cube i:nth-child(1){transform:translateZ(21px)}.lcard .cube i:nth-child(2){transform:rotateY(180deg) translateZ(21px)}.lcard .cube i:nth-child(3){transform:rotateY(90deg) translateZ(21px)}.lcard .cube i:nth-child(4){transform:rotateY(-90deg) translateZ(21px)}.lcard .cube i:nth-child(5){transform:rotateX(90deg) translateZ(21px)}.lcard .cube i:nth-child(6){transform:rotateX(-90deg) translateZ(21px)}
+.lcard h1{text-align:center;margin:0 0 4px;font-size:22px}.lcard p.mut{text-align:center;margin:0 0 20px}.lcard label{display:block;font-size:12.5px;color:var(--mut);margin:12px 0 5px;font-weight:600}.lcard input{width:100%}.lcard button{width:100%;margin-top:20px;padding:11px}
+@media (max-width:980px){.two{grid-template-columns:1fr}.board{grid-template-columns:1fr}}
+@media (max-width:760px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px;gap:4px}.brand{padding:0 8px 0 4px;width:100%;margin-bottom:6px}.side a.nv{padding:8px 10px;font-size:13.5px}.side a.nv svg{display:none}.side form{margin:0 0 0 auto}.main{padding:18px 14px 60px}.hide-m{display:none}td,th{padding:9px 10px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+`;
+
+const CUBE = '<span class="cube-wrap" aria-hidden="true"><span class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>';
+const ICON = {
+  dashboard: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  orders: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/>',
+  appointments: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  aged: '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+};
+
+function doc(title, body, status = 200, extra = {}) {
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>CallNexAI Admin</title>
-<style>
-:root{--bg:#04100b;--card:#0a2018;--line:rgba(113,232,189,.22);--mint:#71e8bd;--txt:#e9fff6;--mut:#8fb5a5}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:980px;margin:0 auto;padding:28px 18px 80px}
-h1{font-size:24px;margin:0}a{color:var(--mint)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
-.msg{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(19,189,134,.12);margin-bottom:16px}
-.card{border:1px solid var(--line);border-radius:18px;background:var(--card);margin-bottom:14px;overflow:hidden}
-summary{cursor:pointer;padding:16px 18px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;list-style:none}
-summary::-webkit-details-marker{display:none}
-summary b{font-size:16px}.sp{margin-left:auto;font-weight:700;color:var(--mint)}
-.pill{padding:3px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-.paid{background:rgba(19,189,134,.25)}.unpaid{background:rgba(255,190,80,.14);border-color:rgba(255,190,80,.5);color:#ffd78a}
-.body{padding:4px 18px 18px;border-top:1px solid var(--line)}
-h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:18px 0 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 18px}
-.grid div span{display:block;font-size:12px;color:var(--mut)}
-.item{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:rgba(3,12,8,.5)}
-.item h4{margin:0 0 2px;font-size:15px}.item small{color:var(--mut)}
-.cfg{margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 16px}
-.cfg div span{display:block;font-size:12px;color:var(--mut)}
-form.upd{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:14px}
-select,input[type=password],button{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#06170f;color:var(--txt)}
-button{background:var(--mint);color:#04241a;font-weight:700;cursor:pointer;border:0}
-.tot{display:flex;justify-content:flex-end;gap:18px;margin-top:8px;color:var(--mut)}.tot b{color:var(--txt)}
-table.ag{border-collapse:collapse;margin-top:10px;font-size:13px}table.ag th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-align:left;padding:6px 8px}table.ag td{padding:5px 8px;border-top:1px solid var(--line)}table.ag input[type=text],input[type=number]{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#06170f;color:var(--txt);font:inherit}
-pre{white-space:pre-wrap;font-size:12px;color:var(--mut)}
-h2{font-size:20px;margin:6px 0 12px}.mut{color:var(--mut)}
-.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.nav a{padding:7px 12px;border-radius:10px;text-decoration:none;border:1px solid transparent}.nav a.on{border-color:var(--line);background:var(--card);color:var(--txt);font-weight:700}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs a{padding:8px 14px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--txt);font-weight:600}.tabs a span{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:999px;background:rgba(113,232,189,.15);color:var(--mint);font-size:12px;text-align:center}.tabs a.on{background:var(--mint);color:#04241a}.tabs a.on span{background:#04241a;color:var(--mint)}
-form.search{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}form.search input{flex:1 1 260px;min-width:0;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#06170f;color:var(--txt)}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}button.ghost{background:transparent;color:var(--mint);border:1px solid var(--line)}
-.st-pending,.st-new{background:rgba(255,190,80,.14);border-color:rgba(255,190,80,.5);color:#ffd78a}.st-active,.st-contacted{background:rgba(80,170,255,.16);border-color:rgba(80,170,255,.5);color:#a9d4ff}.st-delivered,.st-closed{background:rgba(19,189,134,.25)}.st-cancelled{background:rgba(255,90,90,.14);border-color:rgba(255,90,90,.45);color:#ffb3b3}
-ol.tl{margin:0;padding-left:20px}ol.tl li{margin:2px 0}ol.tl span{color:var(--mut);font-size:13px}
-</style></head><body><div class="wrap">${body}</div></body></html>`, {
+<title>${h(title)} · CallNexAI CRM</title><link rel="icon" href="/assets/img/favicon.svg"><style>${CSS}</style></head><body>${body}</body></html>`, {
     status,
-    headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', ...extra },
+    headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY', ...extra },
   });
 }
 
+function shell(active, csrf, title, msg, body, opts = {}) {
+  const nv = (tab, label, badge) => `<a class="nv${active === tab ? ' on' : ''}" href="/admin?tab=${tab}"${active === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[tab]}</svg>${label}${badge ? `<b>${badge}</b>` : ''}</a>`;
+  return doc(title, `<div class="app">
+<aside class="side"><div class="brand">${CUBE}<div>CallNexAI<small>CRM</small></div></div>
+${nv('dashboard', 'Dashboard')}${nv('orders', 'Orders', opts.pending)}${nv('appointments', 'Appointments', opts.newAppts)}${nv('aged', 'Aged leads')}
+<form method="post"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf" value="${h(csrf)}"><button type="submit" class="ghost sm">Sign out</button></form></aside>
+<main class="main"><div class="head"><h1>${h(title)}</h1>${opts.headRight || ''}</div>
+${msg ? `<div class="msg" role="status">${h(msg)}</div>` : ''}${body}</main></div>${opts.drawer || ''}`);
+}
+
 const redirect = (loc, cookie) => new Response(null, { status: 303, headers: { Location: loc, 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) } });
+/** Only same-page admin URLs are allowed as the "back" target after a POST. */
+const safeBack = (b, fallback) => (/^\/admin(\?[\w=&%.+~!*'()-]*)?$/.test(String(b || '')) ? String(b) : fallback);
+const withMsg = (url, msg) => `${url}${url.includes('?') ? '&' : '?'}msg=${encodeURIComponent(msg)}`;
 
 function loginPage(msg = '', status = 200) {
-  return page(`<div class="top"><h1>CallNexAI Admin</h1></div>
-${msg ? `<div class="msg">${h(msg)}</div>` : ''}
-<form method="post" class="card" style="padding:22px;max-width:420px">
+  return doc('Sign in', `<div class="login"><form method="post" class="lcard">
+  <div class="cube-wrap" aria-hidden="true"><span class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+  <h1>CallNexAI CRM</h1><p class="mut">Sign in to manage orders and appointments</p>
+  ${msg ? `<div class="msg" role="alert">${h(msg)}</div>` : ''}
   <input type="hidden" name="action" value="login">
-  <p style="margin-top:0"><label for="k">Enter the admin key (<b>ADMIN_KEY</b> secret).</label></p>
-  <p><input id="k" type="password" name="key" autocomplete="current-password" style="width:100%" required autofocus></p>
+  <label for="u">Username</label><input id="u" name="username" autocomplete="username" required autofocus>
+  <label for="p">Password</label><input id="p" type="password" name="password" autocomplete="current-password" required>
   <button type="submit">Sign in</button>
-</form>`, status);
+</form></div>`, status);
 }
 
+/* ------------------------------------------------------------------ helpers */
 const STAGE_LABEL = { pending: 'Pending', active: 'Active', delivered: 'Delivered', cancelled: 'Cancelled', all: 'All' };
-const STAGE_HELP = {
-  pending: 'New orders wait here until you confirm that payment is received and the order has started.',
-  active: 'Payment received and work started. Click Complete when the order is fully delivered.',
-  delivered: 'Finished orders.',
-  cancelled: 'Orders you cancelled.',
-  all: 'Every order.',
-};
 const APPT_LABEL = { new: 'New', contacted: 'Contacted', closed: 'Closed', all: 'All' };
-const when = (t) => (t ? `${String(t).slice(0, 10)} ${String(t).slice(11, 16)} UTC` : '');
-
-function nav(active, csrf) {
-  const a = (tab, label) => `<a href="/admin?tab=${tab}"${active === tab ? ' class="on" aria-current="page"' : ''}>${label}</a>`;
-  return `<div class="top"><h1>CallNexAI Admin</h1>
-  <nav class="nav">${a('orders', 'Orders')}${a('appointments', 'Appointments')}${a('aged', 'Aged leads')}
-  <form method="post" style="display:inline"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf" value="${h(csrf)}"><button type="submit" class="ghost">Sign out</button></form></nav></div>`;
-}
-
-function tabsAndSearch(tab, labels, counts, cur, q) {
-  const tabs = Object.keys(labels).map((s) => `<a href="/admin?tab=${tab}&amp;status=${s}${q ? `&amp;q=${encodeURIComponent(q)}` : ''}"${cur === s ? ' class="on" aria-current="page"' : ''}>${labels[s]} <span>${counts[s] ?? 0}</span></a>`).join('');
-  return `<div class="tabs">${tabs}</div>
-  <form class="search" method="get" action="/admin" role="search"><input type="hidden" name="tab" value="${tab}"><input type="hidden" name="status" value="${h(cur)}">
-  <input type="search" name="q" value="${h(q)}" placeholder="Search name, agency, email, phone, order number or product" aria-label="Search"><button type="submit">Search</button>${q ? ` <a href="/admin?tab=${tab}&amp;status=${h(cur)}">Clear</a>` : ''}</form>`;
-}
-
-const matches = (q, parts) => !q || parts.join(' ').toLowerCase().includes(q.toLowerCase());
-
-function stageBtn(csrf, o, to, label, cls = '') {
-  return `<form method="post" style="display:inline"><input type="hidden" name="action" value="stage"><input type="hidden" name="csrf" value="${h(csrf)}"><input type="hidden" name="order" value="${h(o.order)}"><input type="hidden" name="to" value="${to}"><button type="submit"${cls ? ` class="${cls}"` : ''}>${label}</button></form>`;
-}
-
-function timeline(o) {
-  const hist = Array.isArray(o.history) && o.history.length ? o.history : [{ status: 'pending', at: o.created, by: 'website' }];
-  return `<ol class="tl">${hist.map((e) => `<li><b>${h(STAGE_LABEL[LEGACY[e.status] || e.status] || e.status)}</b> <span>${h(when(e.at))}${e.by ? ` · ${h(e.by)}` : ''}</span></li>`).join('')}</ol>`;
-}
 const LEGACY = { new: 'pending', processing: 'active', fulfilled: 'delivered' };
+const when = (t) => (t ? `${String(t).slice(0, 10)} ${String(t).slice(11, 16)}` : '');
+const day = (t) => (t ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
+const matches = (q, parts) => !q || parts.join(' ').toLowerCase().includes(q.toLowerCase());
+const apptStage = (a) => (APPT_STAGES.includes(a.status) ? a.status : 'new');
+const qs = (o) => Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
-function orderCard(o, csrf) {
+function postBtn(csrf, fields, label, cls = '') {
+  return `<form method="post">${Object.entries({ ...fields, csrf }).map(([k, v]) => `<input type="hidden" name="${k}" value="${h(v)}">`).join('')}<button type="submit"${cls ? ` class="${cls}"` : ''}>${label}</button></form>`;
+}
+
+function orderActions(o, csrf, back, small = false) {
+  const st = orderStage(o), sm = small ? ' sm' : '';
+  const b = (to, label, cls = '') => postBtn(csrf, { action: 'stage', order: o.order, to, back }, label, (cls + sm).trim());
+  return {
+    pending: b('active', small ? 'Confirm' : 'Confirm: payment received') + (small ? '' : b('cancelled', 'Cancel order', 'ghost')),
+    active: b('delivered', small ? 'Complete' : 'Complete: mark delivered') + (small ? '' : b('pending', 'Move back to Pending', 'ghost')),
+    delivered: small ? '' : b('active', 'Reopen as Active', 'ghost'),
+    cancelled: small ? '' : b('pending', 'Restore to Pending', 'ghost'),
+  }[st];
+}
+
+function orderDrawer(o, csrf, closeUrl) {
   const cu = o.customer || {};
   const st = orderStage(o);
+  const back = closeUrl.replace(/([?&])open=[^&]*/, '$1').replace(/[?&]$/, '');
+  const self = `${back}${back.includes('?') ? '&' : '?'}open=${o.order}`;
   const items = (o.items || []).map((l, i) => `<div class="item">
       <h4>${i + 1}. ${h(l.product)} <small>· ${h(l.campaign)} · ${h(l.tier_name)}</small></h4>
-      <small>${Number(l.packs)} × ${Number(l.pack_qty)} ${h(l.unit_label)} = ${Number(l.units)} ${h(l.unit_label)} @ $${Number(l.unit_price).toFixed(2)} each · subtotal <b>$${fmtMoney(l.subtotal)}</b></small>
+      <small>${Number(l.packs)} × ${Number(l.pack_qty)} ${h(l.unit_label)} = ${Number(l.units)} ${h(l.unit_label)} @ $${Number(l.unit_price).toFixed(2)} · subtotal <b>$${fmtMoney(l.subtotal)}</b></small>
       ${(l.meta || []).length ? `<div class="cfg">${l.meta.map((r) => `<div><span>${h(r[0])}</span>${h(r[1])}</div>`).join('')}</div>` : ''}
       <div class="cfg">${(l.config || []).map((r) => `<div><span>${h(r.label)}</span>${h(r.display)}</div>`).join('')}</div>
     </div>`).join('');
-  const actions = {
-    pending: stageBtn(csrf, o, 'active', 'Confirm: payment received, start order') + stageBtn(csrf, o, 'cancelled', 'Cancel order', 'ghost'),
-    active: stageBtn(csrf, o, 'delivered', 'Complete: mark delivered') + stageBtn(csrf, o, 'pending', 'Move back to Pending', 'ghost'),
-    delivered: stageBtn(csrf, o, 'active', 'Reopen as Active', 'ghost'),
-    cancelled: stageBtn(csrf, o, 'pending', 'Restore to Pending', 'ghost'),
-  }[st];
+  const hist = Array.isArray(o.history) && o.history.length ? o.history : [{ status: 'pending', at: o.created, by: 'website' }];
   const opt = (list, cur) => list.map((s) => `<option${cur === s ? ' selected' : ''}>${s}</option>`).join('');
-  return `<details class="card">
-    <summary><b>${h(o.order)}</b><span>${h(cu.name)} · ${h(cu.agency)}</span>
-      <span class="pill st-${st}">${STAGE_LABEL[st]}</span><span class="pill ${h(o.payment_status)}">${h(o.payment_status)}</span>
-      <small class="mut">${h(when(o.created))}</small><span class="sp">$${fmtMoney(o.total)}</span></summary>
-    <div class="body">
-      <div class="acts">${actions}</div>
-      <h3>Customer</h3>
-      <div class="grid">
-        <div><span>Name</span>${h(cu.name)}</div><div><span>Agency</span>${h(cu.agency)}</div>
-        <div><span>Phone</span><a href="tel:${h(String(cu.phone || '').replace(/\D/g, ''))}">${h(cu.phone)}</a></div>
-        <div><span>Email</span><a href="mailto:${h(cu.email)}">${h(cu.email)}</a></div>
-        <div style="grid-column:1/-1"><span>Licensed states (${(cu.states || []).length})</span>${h((cu.states || []).join(', '))}</div>
-      </div>
-      <h3>Order</h3>
-      <div class="grid">
-        <div><span>Order number</span>${h(o.order)}</div><div><span>Placed</span>${h(when(o.created))}</div>
-        <div><span>Payment method</span>${h(o.payment_method)} (${h(o.payment_mode)})</div>
-        <div><span>Payment status</span>${h(o.payment_status)}${o.paid_at ? ` · ${h(when(o.paid_at))}` : ''}${o.marked_paid_by ? ` · by ${h(o.marked_paid_by)}` : ''}</div>
-      </div>
-      <h3>Status history</h3>${timeline(o)}
-      <h3>Products &amp; configuration</h3>${items}
-      <div class="tot"><span>Subtotal <b>$${fmtMoney(o.subtotal)}</b></span><span>Discounts <b>$${fmtMoney(o.discounts)}</b></span><span>Total <b>$${fmtMoney(o.total)}</b></span></div>
-      <form class="upd" method="post">
-        <input type="hidden" name="action" value="update"><input type="hidden" name="csrf" value="${h(csrf)}"><input type="hidden" name="order" value="${h(o.order)}">
-        <label>Payment status (manual correction)<br><select name="payment_status">${opt(['unpaid', 'paid', 'refunded'], o.payment_status)}</select></label>
-        <button type="submit" class="ghost">Save payment status</button>
-      </form>
-    </div></details>`;
+  return `<a class="shade" href="${h(back)}" aria-label="Close"></a>
+<aside class="drawer" role="dialog" aria-label="Order ${h(o.order)}">
+  <div class="dh"><div><h2>${h(o.order)}</h2><span class="pill st-${st}">${STAGE_LABEL[st]}</span> <span class="pill ${h(o.payment_status)}">${h(o.payment_status)}</span> <span class="mut">· $${fmtMoney(o.total)}</span></div><a class="x" href="${h(back)}" aria-label="Close">×</a></div>
+  <div class="acts">${orderActions(o, csrf, self)}</div>
+  <h3>Customer</h3>
+  <div class="grid">
+    <div><span>Name</span>${h(cu.name)}</div><div><span>Agency</span>${h(cu.agency)}</div>
+    <div><span>Phone</span><a href="tel:${h(String(cu.phone || '').replace(/\D/g, ''))}">${h(cu.phone)}</a></div>
+    <div><span>Email</span><a href="mailto:${h(cu.email)}">${h(cu.email)}</a></div>
+    <div style="grid-column:1/-1"><span>Licensed states (${(cu.states || []).length})</span>${h((cu.states || []).join(', '))}</div>
+  </div>
+  <h3>Payment</h3>
+  <div class="grid">
+    <div><span>Method</span>${h(o.payment_method)} (${h(o.payment_mode)})</div>
+    <div><span>Status</span>${h(o.payment_status)}${o.paid_at ? ` · ${h(when(o.paid_at))} UTC` : ''}${o.marked_paid_by ? ` · by ${h(o.marked_paid_by)}` : ''}</div>
+  </div>
+  <h3>Status history</h3>
+  <ol class="tl">${hist.map((e) => `<li><b>${h(STAGE_LABEL[LEGACY[e.status] || e.status] || e.status)}</b><span>${h(when(e.at))} UTC${e.by ? ` · ${h(e.by)}` : ''}</span></li>`).join('')}</ol>
+  <h3>Products</h3>${items}
+  <div class="tot"><span>Subtotal <b>$${fmtMoney(o.subtotal)}</b></span><span>Discounts <b>$${fmtMoney(o.discounts)}</b></span><span>Total <b>$${fmtMoney(o.total)}</b></span></div>
+  <h3>Payment correction</h3>
+  <form class="inline" method="post">
+    <input type="hidden" name="action" value="update"><input type="hidden" name="csrf" value="${h(csrf)}"><input type="hidden" name="order" value="${h(o.order)}"><input type="hidden" name="back" value="${h(self)}">
+    <select name="payment_status" aria-label="Payment status">${opt(['unpaid', 'paid', 'refunded'], o.payment_status)}</select>
+    <button type="submit" class="ghost">Save</button>
+  </form>
+</aside>`;
 }
 
-function ordersPage(orders, csrf, msg, errs = [], status = 'pending', q = '') {
-  const counts = { all: orders.length };
-  for (const s of ORDER_STAGES) counts[s] = 0;
-  for (const o of orders) counts[orderStage(o)]++;
-  const shown = orders.filter((o) => (status === 'all' || orderStage(o) === status) && matches(q, [o.order, o.customer?.name, o.customer?.agency, o.customer?.email, o.customer?.phone, ...(o.items || []).map((l) => `${l.product} ${l.tier_name}`)]));
-  const revenue = orders.filter((o) => o.payment_status === 'paid').reduce((s, o) => s + Number(o.total || 0), 0);
-  return page(`${nav('orders', csrf)}
-${msg ? `<div class="msg">${h(msg)}</div>` : ''}
-<h2>Orders</h2>
-${tabsAndSearch('orders', STAGE_LABEL, counts, status, q)}
-<p class="mut">${STAGE_HELP[status]} Paid so far: <b style="color:var(--txt)">$${fmtMoney(revenue)}</b></p>
-${shown.length ? shown.map((o) => orderCard(o, csrf)).join('') : `<div class="card" style="padding:22px;color:var(--mut)">${q ? 'No orders match your search.' : `No ${STAGE_LABEL[status].toLowerCase()} orders.`}</div>`}
-${errs.length ? `<h3>Recent email errors (last 30 days)</h3><pre>${errs.map((e) => h(e)).join('\n')}</pre>` : ''}`);
-}
-
-function apptBtn(csrf, a, to, label, cls = '') {
-  return `<form method="post" style="display:inline"><input type="hidden" name="action" value="appt"><input type="hidden" name="csrf" value="${h(csrf)}"><input type="hidden" name="id" value="${h(a.id)}"><input type="hidden" name="to" value="${to}"><button type="submit"${cls ? ` class="${cls}"` : ''}>${label}</button></form>`;
-}
-
-function apptCard(a, csrf) {
-  const st = APPT_STAGES.includes(a.status) ? a.status : 'new';
-  const actions = {
-    new: apptBtn(csrf, a, 'contacted', 'Mark contacted') + apptBtn(csrf, a, 'closed', 'Close', 'ghost'),
-    contacted: apptBtn(csrf, a, 'closed', 'Close') + apptBtn(csrf, a, 'new', 'Back to New', 'ghost'),
-    closed: apptBtn(csrf, a, 'new', 'Reopen', 'ghost'),
-  }[st];
+function apptDrawer(a, csrf, closeUrl) {
+  const st = apptStage(a);
+  const back = closeUrl.replace(/([?&])open=[^&]*/, '$1').replace(/[?&]$/, '');
+  const self = `${back}${back.includes('?') ? '&' : '?'}open=${encodeURIComponent(a.id)}`;
+  const b = (to, label, cls = '') => postBtn(csrf, { action: 'appt', id: a.id, to, back: self }, label, cls);
+  const actions = { new: b('contacted', 'Mark contacted') + b('closed', 'Close', 'ghost'), contacted: b('closed', 'Close') + b('new', 'Back to New', 'ghost'), closed: b('new', 'Reopen', 'ghost') }[st];
   const hist = Array.isArray(a.history) && a.history.length ? a.history : [{ status: 'new', at: a.created, by: 'website' }];
-  return `<details class="card">
-    <summary><b>${h(a.name)}</b><span>${h(a.company || '')}</span><span class="pill st-${st}">${APPT_LABEL[st]}</span><span class="pill">${h(a.source || 'website form')}</span>
-      <small class="mut">${h(when(a.created))}</small></summary>
-    <div class="body">
-      <div class="acts">${actions}</div>
-      <div class="grid">
-        <div><span>Name</span>${h(a.name)}</div><div><span>Company</span>${h(a.company || 'Not provided')}</div>
-        <div><span>Email</span><a href="mailto:${h(a.email)}">${h(a.email)}</a></div>
-        <div><span>Phone / WhatsApp</span>${a.phone ? `<a href="tel:${h(String(a.phone).replace(/[^\d+]/g, ''))}">${h(a.phone)}</a>` : 'Not provided'}</div>
-        <div><span>Interested in</span>${h(a.service || 'Not selected')}</div><div><span>Package</span>${h(a.package || 'None selected')}</div>
-        <div><span>Preferred date</span>${h(a.date || 'Not provided')}</div><div><span>Submitted</span>${h(when(a.created))}</div>
-        <div style="grid-column:1/-1"><span>Message</span><div style="white-space:pre-wrap">${h(a.message || 'No message provided')}</div></div>
-      </div>
-      <h3>Status history</h3><ol class="tl">${hist.map((e) => `<li><b>${h(APPT_LABEL[e.status] || e.status)}</b> <span>${h(when(e.at))}${e.by ? ` · ${h(e.by)}` : ''}</span></li>`).join('')}</ol>
-    </div></details>`;
+  return `<a class="shade" href="${h(back)}" aria-label="Close"></a>
+<aside class="drawer" role="dialog" aria-label="Appointment ${h(a.name)}">
+  <div class="dh"><div><h2>${h(a.name)}</h2><span class="pill st-${st}">${APPT_LABEL[st]}</span> <span class="mut">· ${h(a.source || 'website form')}</span></div><a class="x" href="${h(back)}" aria-label="Close">×</a></div>
+  <div class="acts">${actions}</div>
+  <h3>Contact</h3>
+  <div class="grid">
+    <div><span>Company</span>${h(a.company || 'Not provided')}</div>
+    <div><span>Email</span><a href="mailto:${h(a.email)}">${h(a.email)}</a></div>
+    <div><span>Phone / WhatsApp</span>${a.phone ? `<a href="tel:${h(String(a.phone).replace(/[^\d+]/g, ''))}">${h(a.phone)}</a>` : 'Not provided'}</div>
+    <div><span>Submitted</span>${h(when(a.created))} UTC</div>
+  </div>
+  <h3>Request</h3>
+  <div class="grid">
+    <div><span>Interested in</span>${h(a.service || 'Not selected')}</div><div><span>Preferred date</span>${h(a.date || 'Not provided')}</div>
+    <div style="grid-column:1/-1"><span>Package</span>${h(a.package || 'None selected')}</div>
+    <div style="grid-column:1/-1"><span>Message</span><div style="white-space:pre-wrap">${h(a.message || 'No message provided')}</div></div>
+  </div>
+  <h3>Status history</h3>
+  <ol class="tl">${hist.map((e) => `<li><b>${h(APPT_LABEL[e.status] || e.status)}</b><span>${h(when(e.at))} UTC${e.by ? ` · ${h(e.by)}` : ''}</span></li>`).join('')}</ol>
+</aside>`;
 }
 
-function apptsPage(appts, csrf, msg, status = 'new', q = '') {
-  const counts = { all: appts.length };
-  for (const s of APPT_STAGES) counts[s] = 0;
-  for (const a of appts) counts[APPT_STAGES.includes(a.status) ? a.status : 'new']++;
-  const shown = appts.filter((a) => (status === 'all' || (APPT_STAGES.includes(a.status) ? a.status : 'new') === status) && matches(q, [a.name, a.company, a.email, a.phone, a.service, a.package, a.source, a.message]));
-  return page(`${nav('appointments', csrf)}
-${msg ? `<div class="msg">${h(msg)}</div>` : ''}
-<h2>Appointments</h2>
-${tabsAndSearch('appointments', APPT_LABEL, counts, status, q)}
-<p class="mut">Requests from the appointment forms and the website chat assistant.</p>
-${shown.length ? shown.map((a) => apptCard(a, csrf)).join('') : `<div class="card" style="padding:22px;color:var(--mut)">${q ? 'No appointments match your search.' : `No ${APPT_LABEL[status].toLowerCase()} appointments.`}</div>`}`);
+const counts = (orders, appts) => {
+  const c = { pending: 0, active: 0, delivered: 0, cancelled: 0, all: orders.length, newAppts: 0 };
+  for (const o of orders) c[orderStage(o)]++;
+  for (const a of appts) if (apptStage(a) === 'new') c.newAppts++;
+  return c;
+};
+const badges = (c) => ({ pending: c.pending || '', newAppts: c.newAppts || '' });
+
+/* ------------------------------------------------------------------ pages */
+function dashboardPage(orders, appts, csrf, msg, errs) {
+  const c = counts(orders, appts);
+  const paid = orders.filter((o) => o.payment_status === 'paid' && orderStage(o) !== 'cancelled');
+  const revenue = paid.reduce((s, o) => s + Number(o.total || 0), 0);
+  const month = new Date().toISOString().slice(0, 7);
+  const monthRev = paid.filter((o) => String(o.paid_at || o.created).startsWith(month)).reduce((s, o) => s + Number(o.total || 0), 0);
+  const pipeline = orders.filter((o) => ['pending', 'active'].includes(orderStage(o))).reduce((s, o) => s + Number(o.total || 0), 0);
+  const kpi = (cls, href, label, val, sub) => `<a class="kpi ${cls}" href="${href}"><span>${label}</span><b>${val}</b><small>${sub}</small></a>`;
+  const recentO = orders.slice(0, 6).map((o) => `<tr class="row"><td><a class="rowlink" href="/admin?tab=orders&amp;view=table&amp;status=all&amp;open=${h(o.order)}">${h(o.customer?.name)}</a><div class="mut" style="font-size:12.5px">${h(o.order)}</div></td><td><span class="pill st-${orderStage(o)}">${STAGE_LABEL[orderStage(o)]}</span></td><td style="text-align:right"><b>$${fmtMoney(o.total)}</b></td></tr>`).join('');
+  const recentA = appts.slice(0, 6).map((a) => `<tr class="row"><td><a class="rowlink" href="/admin?tab=appointments&amp;status=all&amp;open=${encodeURIComponent(a.id)}">${h(a.name)}</a><div class="mut" style="font-size:12.5px">${h(a.company || a.source || '')}</div></td><td><span class="pill st-${apptStage(a)}">${APPT_LABEL[apptStage(a)]}</span></td><td class="mut" style="text-align:right">${h(day(a.created))}</td></tr>`).join('');
+  return shell('dashboard', csrf, 'Dashboard', msg, `
+<div class="kpis">
+  ${kpi('k-pending', '/admin?tab=orders', 'Pending orders', c.pending, 'Waiting for payment')}
+  ${kpi('k-active', '/admin?tab=orders', 'Active orders', c.active, 'In progress')}
+  ${kpi('', '/admin?tab=orders&amp;view=table&amp;status=delivered', 'Delivered', c.delivered, 'Completed')}
+  ${kpi('', '/admin?tab=orders&amp;view=table&amp;status=all', 'Revenue (paid)', `$${fmtMoney(revenue)}`, `This month $${fmtMoney(monthRev)} · open $${fmtMoney(pipeline)}`)}
+  ${kpi('k-pending', '/admin?tab=appointments', 'New appointments', c.newAppts, `${appts.length} total`)}
+</div>
+<div class="two">
+  <section class="panel"><div class="ph"><h2>Recent orders</h2><a href="/admin?tab=orders">Open board</a></div>
+    <div class="scroll"><table><tbody>${recentO || '<tr><td class="mut">No orders yet.</td></tr>'}</tbody></table></div></section>
+  <section class="panel"><div class="ph"><h2>Recent appointments</h2><a href="/admin?tab=appointments">View all</a></div>
+    <div class="scroll"><table><tbody>${recentA || '<tr><td class="mut">No appointments yet.</td></tr>'}</tbody></table></div></section>
+</div>
+${errs.length ? `<section class="panel pad"><h2 style="margin:0 0 8px;font-size:15px">Recent email errors</h2><pre>${errs.map((e) => h(e)).join('\n')}</pre></section>` : ''}`, badges(c));
+}
+
+function ordersPage(orders, appts, csrf, msg, { view, status, q, open }) {
+  const c = counts(orders, appts);
+  const found = orders.filter((o) => matches(q, [o.order, o.customer?.name, o.customer?.agency, o.customer?.email, o.customer?.phone, ...(o.items || []).map((l) => `${l.product} ${l.tier_name}`)]));
+  const base = `/admin?${qs({ tab: 'orders', view, status: view === 'table' ? status : '', q })}`;
+  const openUrl = (id) => `${base}&open=${id}`;
+  const seg = `<div class="seg"><a href="/admin?${qs({ tab: 'orders', q })}"${view === 'board' ? ' class="on"' : ''}>Board</a><a href="/admin?${qs({ tab: 'orders', view: 'table', status, q })}"${view === 'table' ? ' class="on"' : ''}>Table</a></div>`;
+  const search = `<div class="tools"><form method="get" action="/admin" role="search"><input type="hidden" name="tab" value="orders"><input type="hidden" name="view" value="${h(view)}">${view === 'table' ? `<input type="hidden" name="status" value="${h(status)}">` : ''}
+    <input type="search" name="q" value="${h(q)}" placeholder="Search name, agency, email, phone, order or product" aria-label="Search orders"><button type="submit">Search</button></form>${q ? `<a href="/admin?${qs({ tab: 'orders', view, status })}">Clear</a>` : ''}${seg}</div>`;
+  let body;
+  if (view === 'table') {
+    const tabs = `<div class="tabs">${Object.keys(STAGE_LABEL).map((s) => `<a href="/admin?${qs({ tab: 'orders', view: 'table', status: s, q })}"${status === s ? ' class="on" aria-current="page"' : ''}>${STAGE_LABEL[s]}<i>${c[s]}</i></a>`).join('')}</div>`;
+    const rows = found.filter((o) => status === 'all' || orderStage(o) === status).map((o) => `<tr class="row">
+      <td><a class="rowlink" href="${h(openUrl(o.order))}">${h(o.customer?.name)}</a><div class="mut" style="font-size:12.5px">${h(o.customer?.agency)}</div></td>
+      <td class="hide-m">${h(o.order)}</td><td class="hide-m">${h((o.items || []).map((l) => l.product).join(', '))}</td>
+      <td><b>$${fmtMoney(o.total)}</b></td><td><span class="pill ${h(o.payment_status)}">${h(o.payment_status)}</span></td>
+      <td><span class="pill st-${orderStage(o)}">${STAGE_LABEL[orderStage(o)]}</span></td><td class="mut hide-m">${h(day(o.created))}</td>
+      <td><div class="acts" style="margin:0">${orderActions(o, csrf, base, true)}</div></td></tr>`).join('');
+    body = `${tabs}<section class="panel scroll"><table><thead><tr><th>Customer</th><th class="hide-m">Order</th><th class="hide-m">Products</th><th>Total</th><th>Payment</th><th>Status</th><th class="hide-m">Placed</th><th></th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="8" class="mut">${q ? 'No orders match your search.' : 'No orders here yet.'}</td></tr>`}</tbody></table></section>`;
+  } else {
+    const col = (s, color, hint) => {
+      const list = found.filter((o) => orderStage(o) === s);
+      const shown = s === 'delivered' ? list.slice(0, 12) : list;
+      return `<section class="col" aria-label="${STAGE_LABEL[s]}"><h3><span class="dot" style="--c:${color}"></span>${STAGE_LABEL[s]}<i>${list.length}</i></h3>
+      ${shown.map((o) => `<div class="oc"><div class="t"><a href="${h(openUrl(o.order))}">${h(o.customer?.name)}</a><b>$${fmtMoney(o.total)}</b></div>
+        <p>${h(o.customer?.agency)} · ${h((o.items || []).map((l) => l.product).join(', '))}</p>
+        <div class="f"><small>${h(o.order)} · ${h(day(o.created))} · <span class="pill ${h(o.payment_status)}" style="font-size:10px;padding:1px 7px">${h(o.payment_status)}</span></small><div class="acts" style="margin:0">${orderActions(o, csrf, base, true)}</div></div></div>`).join('') || `<div class="empty">${hint}</div>`}
+      ${list.length > shown.length ? `<a href="/admin?${qs({ tab: 'orders', view: 'table', status: s, q })}">See all ${list.length}</a>` : ''}</section>`;
+    };
+    body = `<div class="board">${col('pending', '#ffbe50', q ? 'No match' : 'No pending orders')}${col('active', '#50aaff', q ? 'No match' : 'Nothing in progress')}${col('delivered', '#13bd86', q ? 'No match' : 'Nothing delivered yet')}</div>
+      ${c.cancelled ? `<p class="mut" style="margin-top:14px"><a href="/admin?${qs({ tab: 'orders', view: 'table', status: 'cancelled' })}">${c.cancelled} cancelled order${c.cancelled > 1 ? 's' : ''}</a></p>` : ''}`;
+  }
+  const o = open ? orders.find((x) => x.order === open) : null;
+  return shell('orders', csrf, 'Orders', msg, search + body, { ...badges(c), drawer: o ? orderDrawer(o, csrf, base) : '' });
+}
+
+function apptsPage(orders, appts, csrf, msg, { status, q, open }) {
+  const c = counts(orders, appts);
+  const ac = { all: appts.length, new: 0, contacted: 0, closed: 0 };
+  for (const a of appts) ac[apptStage(a)]++;
+  const base = `/admin?${qs({ tab: 'appointments', status, q })}`;
+  const rows = appts.filter((a) => (status === 'all' || apptStage(a) === status) && matches(q, [a.name, a.company, a.email, a.phone, a.service, a.package, a.source, a.message]))
+    .map((a) => `<tr class="row"><td><a class="rowlink" href="${h(`${base}&open=${encodeURIComponent(a.id)}`)}">${h(a.name)}</a><div class="mut" style="font-size:12.5px">${h(a.company || '')}</div></td>
+      <td class="hide-m">${h(a.email)}<div class="mut" style="font-size:12.5px">${h(a.phone || '')}</div></td><td class="hide-m">${h(a.service || '-')}</td><td class="hide-m mut">${h(a.source || 'website form')}</td>
+      <td><span class="pill st-${apptStage(a)}">${APPT_LABEL[apptStage(a)]}</span></td><td class="mut">${h(day(a.created))}</td></tr>`).join('');
+  const body = `<div class="tools"><form method="get" action="/admin" role="search"><input type="hidden" name="tab" value="appointments"><input type="hidden" name="status" value="${h(status)}">
+    <input type="search" name="q" value="${h(q)}" placeholder="Search name, company, email, phone or message" aria-label="Search appointments"><button type="submit">Search</button></form>${q ? `<a href="/admin?${qs({ tab: 'appointments', status })}">Clear</a>` : ''}</div>
+  <div class="tabs">${Object.keys(APPT_LABEL).map((s) => `<a href="/admin?${qs({ tab: 'appointments', status: s, q })}"${status === s ? ' class="on" aria-current="page"' : ''}>${APPT_LABEL[s]}<i>${ac[s]}</i></a>`).join('')}</div>
+  <section class="panel scroll"><table><thead><tr><th>Name</th><th class="hide-m">Contact</th><th class="hide-m">Interested in</th><th class="hide-m">Source</th><th>Status</th><th>Date</th></tr></thead>
+  <tbody>${rows || `<tr><td colspan="6" class="mut">${q ? 'No appointments match your search.' : 'No appointments here.'}</td></tr>`}</tbody></table></section>`;
+  const a = open ? appts.find((x) => x.id === open) : null;
+  return shell('appointments', csrf, 'Appointments', msg, body, { ...badges(c), drawer: a ? apptDrawer(a, csrf, base) : '' });
 }
 
 const ageKey = (sid, aid) => `a_${sid}_${aid.replace('-', '_').replace('+', 'p')}_`;
 
 function agedPage(cfg, csrf, msg) {
-  const services = Object.entries(cfg.services).map(([sid, sv]) => `<div class="card" style="padding:18px;overflow-x:auto">
+  const services = Object.entries(cfg.services).map(([sid, sv]) => `<div class="panel pad scroll">
   <label style="font-weight:700"><input type="checkbox" name="s_${h(sid)}_on" ${sv.enabled ? 'checked' : ''}> ${h(sv.name)} (show on website)</label>
   <table class="ag"><tr><th>On</th><th>Lead age</th><th>Shared $/lead</th><th>Shared stock</th><th>Exclusive $/lead</th><th>Excl. stock</th><th>Previously sold?</th><th>Generated</th><th>Source</th><th>States</th></tr>
   ${Object.entries(sv.ages).map(([aid, ag]) => {
@@ -245,18 +358,16 @@ function agedPage(cfg, csrf, msg) {
       <td><input type="text" size="12" aria-label="States" name="${k}st" value="${h(ag.states)}" placeholder="All 50 states"></td>
     </tr>`;
   }).join('')}</table></div>`).join('');
-  return page(`${nav('aged', csrf)}
-<h2>Aged leads</h2>
-${msg ? `<div class="msg">${h(msg)}</div>` : ''}
-<p style="color:var(--mut)">Prices are per lead (USD). <b>Leave Exclusive price empty = exclusive is not offered.</b> Stock empty = not tracked (always available); a number = leads you really have (0 = unavailable). Leave "Previously sold" unset unless you know it.</p>
+  return shell('aged', csrf, 'Aged leads', msg, `
+<p class="mut">Prices are per lead (USD). <b>Leave Exclusive price empty = exclusive is not offered.</b> Stock empty = not tracked (always available); a number = leads you really have (0 = unavailable). Leave "Previously sold" unset unless you know it.</p>
 <form method="post">
   <input type="hidden" name="action" value="aged_save"><input type="hidden" name="csrf" value="${h(csrf)}">
-  <div class="card" style="padding:18px"><div class="grid">
+  <div class="panel pad"><div class="grid">
     <div><span>Minimum order ($)</span><input type="number" name="min_order" min="1" value="${Number(cfg.min_order)}"></div>
     <div><span>Budget choices ($, comma separated)</span><input type="text" name="budgets" value="${h(cfg.budgets.join(', '))}"></div>
   </div></div>
   ${services}
-  <button type="submit">Save aged leads settings</button>
+  <button type="submit" class="btn">Save aged leads settings</button>
 </form>`);
 }
 
@@ -290,43 +401,49 @@ export function agedFromForm(f) {
 }
 
 export async function onRequestGet({ request, env }) {
-  if (!env.ADMIN_KEY) return page('<h1>Admin is not configured</h1><p>Set the ADMIN_KEY secret in Cloudflare.</p>', 503);
+  if (!configured(env)) return doc('Not configured', '<div class="login"><div class="lcard"><h1>Admin is not configured</h1><p class="mut">Set the ADMIN_USER, ADMIN_PASS_HASH and ADMIN_KEY secrets in Cloudflare.</p></div></div>', 503);
   const exp = await sessionExp(env, request);
   if (!exp) return loginPage();
   const url = new URL(request.url);
   const csrf = await csrfFor(env, exp);
-  const msg = url.searchParams.get('msg') || '';
-  const tab = url.searchParams.get('tab') || 'orders';
-  const q = String(url.searchParams.get('q') || '').trim().slice(0, 100);
-  const status = url.searchParams.get('status') || '';
+  const p = (k) => String(url.searchParams.get(k) || '').trim().slice(0, 100);
+  const msg = p('msg'), q = p('q'), status = p('status'), open = p('open');
+  const tab = p('tab') || 'dashboard';
   if (tab === 'aged') return agedPage(await agedCfg(env), csrf, msg);
-  if (tab === 'appointments') return apptsPage(await listAppts(env), csrf, msg, [...APPT_STAGES, 'all'].includes(status) ? status : 'new', q);
+  const [orders, appts] = await Promise.all([listOrders(env), listAppts(env)]);
+  if (tab === 'orders') {
+    const view = p('view') === 'table' ? 'table' : 'board';
+    return ordersPage(orders, appts, csrf, msg, { view, status: [...ORDER_STAGES, 'all'].includes(status) ? status : 'all', q, open });
+  }
+  if (tab === 'appointments') return apptsPage(orders, appts, csrf, msg, { status: [...APPT_STAGES, 'all'].includes(status) ? status : 'new', q, open });
   const errs = [];
   if (env.STORE) {
     const r = await env.STORE.list({ prefix: 'err:' });
     for (const k of r.keys.map((x) => x.name).sort().reverse().slice(0, 6)) errs.push(`${k.slice(4, 23)}  ${await env.STORE.get(k)}`);
   }
-  return ordersPage(await listOrders(env), csrf, msg, errs, [...ORDER_STAGES, 'all'].includes(status) ? status : 'pending', q);
+  return dashboardPage(orders, appts, csrf, msg, errs);
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env.ADMIN_KEY) return page('<h1>Admin is not configured</h1>', 503);
+  if (!configured(env)) return doc('Not configured', '<h1>Admin is not configured</h1>', 503);
   const origin = request.headers.get('Origin');
-  if (origin && new URL(origin).host !== new URL(request.url).host) return page('<h1>Forbidden</h1>', 403);
+  if (origin && new URL(origin).host !== new URL(request.url).host) return doc('Forbidden', '<h1>Forbidden</h1>', 403);
   const body = await readBody(request, 128 * 1024);
-  if (body.error) return page(`<h1>${h(body.error)}</h1>`, body.status);
+  if (body.error) return doc('Error', `<h1>${h(body.error)}</h1>`, body.status);
   const f = body.fields;
 
   if (f.action === 'login') {
     if (!(await rateLimit(env, request, 'adminlogin', 8))) return loginPage('Too many attempts. Wait a minute.', 429);
-    if (!timingSafeEqual(String(f.key ?? ''), env.ADMIN_KEY)) return loginPage('Wrong key.', 401);
+    const userOk = timingSafeEqual(String(f.username ?? '').trim().toLowerCase(), String(env.ADMIN_USER).trim().toLowerCase());
+    const passOk = await verifyPassword(String(f.password ?? ''), env.ADMIN_PASS_HASH);
+    if (!(userOk && passOk)) return loginPage('Wrong username or password.', 401);
     const exp = Math.floor(Date.now() / 1000) + TTL;
     return redirect('/admin', `${COOKIE}=${exp}.${await sign(env, exp)}; Path=/admin; Max-Age=${TTL}; HttpOnly; Secure; SameSite=Strict`);
   }
 
   const exp = await sessionExp(env, request);
   if (!exp) return loginPage('Please sign in.', 401);
-  if (!timingSafeEqual(String(f.csrf ?? ''), await csrfFor(env, exp))) return page('<h1>Session expired. <a href="/admin">Reload</a></h1>', 403);
+  if (!timingSafeEqual(String(f.csrf ?? ''), await csrfFor(env, exp))) return doc('Expired', '<div class="login"><div class="lcard"><h1>Session expired</h1><p class="mut"><a href="/admin">Reload</a></p></div></div>', 403);
 
   if (f.action === 'logout') return redirect('/admin', `${COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict`);
 
@@ -337,16 +454,18 @@ export async function onRequestPost({ request, env }) {
 
   if (f.action === 'stage') {
     const o = await loadOrder(env, f.order);
-    if (!o) return redirect('/admin?msg=' + encodeURIComponent('Order not found.'));
+    const back = safeBack(f.back, '/admin?tab=orders');
+    if (!o) return redirect(withMsg(back, 'Order not found.'));
     const to = String(f.to || '');
     if (setOrderStage(o, to, 'admin')) await saveOrder(env, o);
     const done = { active: 'confirmed and moved to Active', delivered: 'completed and moved to Delivered', pending: 'moved to Pending', cancelled: 'cancelled' }[to] || 'unchanged';
-    return redirect(`/admin?tab=orders&status=${ORDER_STAGES.includes(to) ? to : 'pending'}&msg=` + encodeURIComponent(`Order ${o.order} ${done}.`));
+    return redirect(withMsg(back, `Order ${o.order} ${done}.`));
   }
 
   if (f.action === 'appt') {
     const a = await loadAppt(env, f.id);
-    if (!a) return redirect('/admin?tab=appointments&msg=' + encodeURIComponent('Appointment not found.'));
+    const back = safeBack(f.back, '/admin?tab=appointments');
+    if (!a) return redirect(withMsg(back, 'Appointment not found.'));
     const to = String(f.to || '');
     if (APPT_STAGES.includes(to) && a.status !== to) {
       a.history = Array.isArray(a.history) ? a.history : [{ status: 'new', at: a.created, by: 'website' }];
@@ -354,19 +473,20 @@ export async function onRequestPost({ request, env }) {
       a.status = to;
       await saveAppt(env, a);
     }
-    return redirect(`/admin?tab=appointments&status=${APPT_STAGES.includes(to) ? to : 'new'}&msg=` + encodeURIComponent(`${a.name}: ${to || 'unchanged'}.`));
+    return redirect(withMsg(back, `${a.name} marked ${APPT_LABEL[to] || 'unchanged'}.`));
   }
 
   if (f.action === 'update') {
     const o = await loadOrder(env, f.order);
-    if (!o) return redirect('/admin?msg=' + encodeURIComponent('Order not found.'));
+    const back = safeBack(f.back, '/admin?tab=orders');
+    if (!o) return redirect(withMsg(back, 'Order not found.'));
     if (ORDER_STAGES.includes(f.order_status)) setOrderStage(o, f.order_status, 'admin');
     if (['unpaid', 'paid', 'refunded'].includes(f.payment_status)) {
       if (f.payment_status === 'paid' && o.payment_status !== 'paid') { o.paid_at = new Date().toISOString(); o.marked_paid_by = 'admin'; }
       o.payment_status = f.payment_status;
     }
     await saveOrder(env, o);
-    return redirect(`/admin?tab=orders&status=${orderStage(o)}&msg=` + encodeURIComponent(`Updated ${o.order}`));
+    return redirect(withMsg(back, `Updated ${o.order}.`));
   }
   return redirect('/admin');
 }
