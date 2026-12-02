@@ -10,10 +10,15 @@ const { g } = Astro.props;
 const path = `/guides/${g.slug}`;
 const url = SITE + path;
 const nice = new Date(g.reviewed + 'T12:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
-const others = GUIDES.filter((x) => x.slug !== g.slug);
+const rest = GUIDES.filter((x) => x.slug !== g.slug);
+const others = [...rest.filter((x) => x.topic === g.topic), ...rest.filter((x) => x.topic !== g.topic)].slice(0, 6);
+
+const OG = { Medicare: '/assets/img/og-medicare.jpg', 'Final expense': '/assets/img/og-final-expense.jpg', ACA: '/assets/img/og-aca.jpg', 'Mortgage protection': '/assets/img/og-mortgage-protection.jpg', IUL: '/assets/img/og-iul.jpg' };
+const ogImage = OG[g.topic] || '/assets/img/og.png';
 
 const meta = {
   title: `${g.title} | CallNexAI`,
+  ogImage,
   description: g.description,
   path,
   pageType: 'Article',
@@ -29,7 +34,7 @@ const meta = {
       datePublished: g.reviewed,
       dateModified: g.reviewed,
       mainEntityOfPage: { '@id': `${url}#webpage` },
-      image: `${SITE}/assets/img/og.png`,
+      image: `${SITE}${ogImage}`,
       inLanguage: 'en-US',
     },
     {
@@ -92,6 +97,7 @@ const meta = {
       <section class="prose" aria-labelledby="moreh">
         <h2 id="moreh">More guides</h2>
         <ul>{others.map((o) => <li><a href={`/guides/${o.slug}`}>{o.title}</a></li>)}</ul>
+        <p>Tools: <a href="/tools/lead-cost-calculator">lead cost calculator</a> · <a href="/glossary">glossary</a> · <a href="/faq">FAQ</a> · <a href="/guides">all guides</a></p>
       </section>
 
       <p class="guide-note">This guide is educational and is not legal, tax or insurance advice. CallNexAI is a lead generation and customer connection provider, not an insurance carrier or agency, and is not affiliated with the U.S. government or the federal Medicare program. Confirm rules with official sources, your carriers and counsel.</p>

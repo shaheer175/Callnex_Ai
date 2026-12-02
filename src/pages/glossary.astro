@@ -1,0 +1,81 @@
+---
+import ContentPage from '../layouts/ContentPage.astro';
+import { GLOSSARY, GLOSSARY_REVIEWED, termId } from '../content/glossary.js';
+import { SITE } from '../lib/seo.js';
+
+const url = `${SITE}/glossary`;
+const terms = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term));
+const letters = [...new Set(terms.map((t) => t.term[0].toUpperCase()))];
+const nice = new Date(GLOSSARY_REVIEWED + 'T12:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+const meta = {
+  title: 'Insurance Lead Glossary: Terms Every Agent Should Know | CallNexAI',
+  description: 'Plain-English definitions of insurance lead and enrollment terms: aged, shared and exclusive leads, live transfers, contact rate, cost per placed policy, AEP, SEP, Medigap, IUL and more.',
+  path: '/glossary',
+  pageType: 'CollectionPage',
+  lastReviewed: GLOSSARY_REVIEWED,
+  jsonld: [
+    {
+      '@type': 'DefinedTermSet',
+      '@id': `${url}#terms`,
+      name: 'Insurance lead glossary',
+      url,
+      hasDefinedTerm: terms.map((t) => ({ '@type': 'DefinedTerm', '@id': `${url}#${termId(t.term)}`, name: t.term, description: t.def, inDefinedTermSet: `${url}#terms`, url: `${url}#${termId(t.term)}` })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE}/guides` },
+        { '@type': 'ListItem', position: 3, name: 'Glossary', item: url },
+      ],
+    },
+  ],
+};
+---
+<ContentPage meta={meta}>
+  <section class="section guide">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><a href="/guides">Guides</a><i>/</i><span aria-current="page">Glossary</span></nav>
+      <p class="kicker">Glossary</p>
+      <h1>Insurance lead <span class="grad">glossary</span></h1>
+      <div class="guide-meta">
+        <span>By <b>CallNexAI Editorial Team</b></span>
+        <span>Last reviewed: <time datetime={GLOSSARY_REVIEWED}><b>{nice}</b></time></span>
+        <span>{terms.length} terms</span>
+      </div>
+
+      <div class="answer-box panel">
+        <p class="kicker">Quick answer</p>
+        <h2>What is an insurance lead?</h2>
+        <p>An insurance lead is a person who has asked for information about an insurance product, delivered to a licensed agent so the agent can follow up. Leads differ by how they are delivered (callback record or live transfer), how fresh they are (real-time or aged) and how they are distributed (shared or exclusive).</p>
+      </div>
+
+      <nav class="az" aria-label="Jump to letter">
+        {letters.map((l) => <a href={`#letter-${l.toLowerCase()}`}>{l}</a>)}
+      </nav>
+
+      <div class="prose glossary">
+        {letters.map((l) => (
+          <section aria-labelledby={`letter-${l.toLowerCase()}`}>
+            <h2 id={`letter-${l.toLowerCase()}`}>{l}</h2>
+            <dl>
+              {terms.filter((t) => t.term[0].toUpperCase() === l).map((t) => (
+                <div class="term" id={termId(t.term)}>
+                  <dt>{t.term}</dt>
+                  <dd>{t.def} {t.link && <a href={t.link[0]}>{t.link[1]}</a>}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+
+      <div class="guide-cta">
+        <a class="btn" href="/guides">Read the guides <span aria-hidden="true">&rarr;</span></a>
+        <a class="btn btn-ghost" href="/packages">View Packages</a>
+      </div>
+      <p class="guide-note">Definitions are educational and are not legal, tax or insurance advice. Product details vary by carrier and state. CallNexAI is a lead generation and customer connection provider, not an insurance carrier or agency.</p>
+    </div>
+  </section>
+</ContentPage>

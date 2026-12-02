@@ -12,7 +12,7 @@ npm install
 npm run build                 # static site -> dist/
 cp .dev.vars.example .dev.vars   # local secrets (gitignored), set ADMIN_KEY
 npx wrangler pages dev dist --kv STORE      # http://localhost:8788  (pages + /api + /admin)
-npm test                      # build + 113 unit / integration / SEO tests (Vitest)
+npm test                      # build + 155 unit / integration / SEO tests (Vitest)
 node scripts/check-pages.mjs  # browser checks against the running preview (needs Playwright installed)
 ```
 
@@ -22,13 +22,17 @@ node scripts/check-pages.mjs  # browser checks against the running preview (need
 |---|---|
 | `src/layouts/Layout.astro` | `<head>`: SEO meta, canonical, OG/Twitter, JSON-LD `@graph`, fonts, CSS, scripts (3D scene lazy-loaded) |
 | `src/layouts/ContentPage.astro` | Shell for new content pages (guides, about, 404) with the shared nav/footer/chat |
-| `src/pages/*.astro` | `/`, `/medicare`, `/final-expense`, `/aca`, `/mortgage-protection`, `/iul`, `/packages`, `/aged-leads`, `/checkout`, `/about`, `/guides`, `/guides/[slug]`, 404 |
+| `src/pages/*.astro` | `/`, `/medicare`, `/final-expense`, `/aca`, `/mortgage-protection`, `/iul`, `/packages`, `/aged-leads`, `/checkout`, `/about`, `/faq`, `/glossary`, `/tools/lead-cost-calculator`, `/guides`, `/guides/[slug]`, 404 |
 | `src/fragments/<page>.html` / `.json` | Page bodies (raw HTML from v10, now the source of truth) and per-page meta + JSON-LD (FAQPage, BreadcrumbList) |
 | `src/fragments/_top.html`, `_bottom.html` | Shared chrome (nav, footer, thank-you overlay, Nexa chat) used by new pages |
-| `src/content/guides.js` | Guide content, FAQ (same data feeds the visible FAQ and FAQPage JSON-LD), last-reviewed dates |
+| `src/content/guides.js`, `guides-more.js` | Guide content (13 guides, grouped by `topic`), FAQ (same data feeds the visible FAQ and FAQPage JSON-LD), last-reviewed dates |
+| `src/content/glossary.js`, `faq.js` | `/glossary` terms (DefinedTermSet JSON-LD) and the `/faq` hub |
+| `src/pages/tools/lead-cost-calculator.astro` | Free lead cost / ROI calculator (runs in the browser) |
+| `src/pages/llms.txt.js`, `llms-full.txt.js` | `/llms.txt` and `/llms-full.txt`, generated from the guides, FAQ and glossary at build time |
+| `src/lib/lastmod.js` | Real sitemap `lastmod` dates (bump a page's date when you change its content) |
 | `src/lib/seo.js` | Organization / WebSite / WebPage entity data (keep in sync with `public/llms.txt`, `social.js`) |
 | `public/assets/` | `style.css`, `main.js`, `scene.js` (Three.js), `checkout.js`, `aged.js`, `social.js`, vendor, images |
-| `public/{robots.txt,llms.txt,_headers,_redirects}` | Crawling, AI summary, security/cache headers, old-URL redirects |
+| `public/{robots.txt,_headers,_redirects}` | Crawling, security/cache headers, old-URL redirects |
 | `functions/_lib/data.js` | **Prices** (`CATALOG`, `AGED_DEFAULT`), checkout fields (`FORMS`, `MAP`), `STATES`, team emails |
 | `functions/_lib/core.js` | Validation, server re-pricing, aged math, email (Resend), KV storage, Stripe, rate limit, signature check |
 | `functions/api/send.js` | `POST /api/send`: appointment form + Nexa chat leads |
@@ -58,5 +62,7 @@ node scripts/check-pages.mjs  # browser checks against the running preview (need
 - **Aged leads prices, stock, on/off, budgets:** `/admin` -> Aged leads tab (saved in KV key `aged`). Defaults in `AGED_DEFAULT`.
 - **Checkout questions:** `functions/_lib/data.js` -> `FORMS` (old orders keep their own snapshot).
 - **Vertical page text / FAQ:** `src/fragments/<page>.html`. If you change an FAQ, change the same text in `<page>.json` (FAQPage); the test fails if they differ.
-- **Guides:** `src/content/guides.js` (update `reviewed` when you edit). Add a guide by adding an object; it gets a page, sitemap entry and JSON-LD automatically. Also add it to `public/llms.txt`.
+- **Guides:** `src/content/guides.js` / `guides-more.js` (update `reviewed` when you edit). Add a guide by adding an object with a `topic` from `TOPICS`; it gets a page, sitemap entry, JSON-LD and llms.txt entries automatically.
+- **Glossary / FAQ hub:** `src/content/glossary.js`, `src/content/faq.js` (keep FAQ facts in line with `/packages`).
+- **Vertical Service schema:** the `service` object in `src/fragments/<page>.json` (no prices).
 - **Social links:** `public/assets/js/social.js` and `SAME_AS` in `src/lib/seo.js` (LinkedIn / WhatsApp still to add).

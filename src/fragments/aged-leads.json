@@ -14,5 +14,29 @@
   "scripts": [
     "/assets/js/aged.js"
   ],
-  "jsonld": []
+  "jsonld": [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://callnexai.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Aged Leads",
+          "item": "https://callnexai.com/aged-leads"
+        }
+      ]
+    }
+  ],
+  "service": {
+    "name": "Aged insurance leads",
+    "serviceType": "Aged insurance leads",
+    "description": "Aged insurance leads by budget and lead age (7-30, 31-60, 61-90 and 90+ days) for licensed agents, shared or exclusive where offered."
+  }
 }

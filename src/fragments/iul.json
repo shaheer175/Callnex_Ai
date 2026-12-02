@@ -85,5 +85,10 @@
         }
       ]
     }
-  ]
+  ],
+  "service": {
+    "name": "IUL leads",
+    "serviceType": "Insurance lead generation",
+    "description": "Indexed universal life (IUL) callback leads for licensed life insurance agents, with live transfers by custom quote."
+  }
 }

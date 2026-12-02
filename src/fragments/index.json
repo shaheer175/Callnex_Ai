@@ -10,14 +10,5 @@
     "data-scene": "bot"
   },
   "scripts": [],
-  "jsonld": [
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "CallNexAI",
-      "url": "https://callnexai.com",
-      "email": "info@callnexai.com",
-      "description": "Lead generation and customer connection solutions for insurance professionals."
-    }
-  ]
+  "jsonld": []
 }

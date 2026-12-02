@@ -1,11 +1,11 @@
 ---
 import ContentPage from '../../layouts/ContentPage.astro';
-import { GUIDES } from '../../content/guides.js';
+import { GUIDES, TOPICS } from '../../content/guides.js';
 import { SITE } from '../../lib/seo.js';
 
 const meta = {
   title: 'Insurance Lead Generation Guides for Agents | CallNexAI',
-  description: 'Plain-English guides for licensed insurance agents: Medicare enrollment periods, final expense leads vs live transfers, aged leads, and how to compare lead types.',
+  description: 'Plain-English guides and tools for licensed insurance agents: lead types, live transfers, aged leads, lead ROI, Medicare, final expense, ACA, mortgage protection and IUL.',
   path: '/guides',
   pageType: 'CollectionPage',
   jsonld: [
@@ -30,14 +30,25 @@ const meta = {
       <p class="kicker">Guides</p>
       <h1>Guides for <span class="grad">insurance agents</span></h1>
       <p class="prose">Practical, plain-English explanations of enrollment windows, lead types and how to choose the right mix for your agency. Educational only, not legal or insurance advice.</p>
-      <div class="guide-list">
-        {GUIDES.map((g) => (
-          <a class="guide-card" href={`/guides/${g.slug}`}>
-            <h2>{g.title}</h2>
-            <p>{g.description}</p>
-          </a>
-        ))}
+      <h2 class="topic-h">Tools and reference</h2>
+      <div class="guide-list res-list">
+        <a class="guide-card" href="/tools/lead-cost-calculator"><h3>Lead cost and ROI calculator</h3><p>Enter spend, leads, contacts and placed policies to get cost per placed policy and ROI for any lead source.</p></a>
+        <a class="guide-card" href="/glossary"><h3>Insurance lead glossary</h3><p>Plain-English definitions of lead, live transfer and enrollment terms, from aged leads to warm transfers.</p></a>
+        <a class="guide-card" href="/faq"><h3>FAQ</h3><p>Answers to common questions about lead types, delivery, licensed states, packages and responsibilities.</p></a>
       </div>
+      {TOPICS.map((t) => (
+        <>
+          <h2 class="topic-h">{t}</h2>
+          <div class="guide-list">
+            {GUIDES.filter((g) => g.topic === t).map((g) => (
+              <a class="guide-card" href={`/guides/${g.slug}`}>
+                <h3>{g.title}</h3>
+                <p>{g.description}</p>
+              </a>
+            ))}
+          </div>
+        </>
+      ))}
     </div>
   </section>
 </ContentPage>

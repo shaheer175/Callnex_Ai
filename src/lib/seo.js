@@ -1,6 +1,6 @@
 /*
  * Single source of truth for entity data (GEO / AEO): name, URL, logo, email, area served, social profiles.
- * Keep it identical to public/llms.txt and public/assets/js/social.js.
+ * /llms.txt is generated from it; keep public/assets/js/social.js in sync.
  * Add LinkedIn / WhatsApp to SAME_AS once the owner supplies the links.
  */
 export const SITE = 'https://callnexai.com';
@@ -65,4 +65,19 @@ export function webPageJsonLd({ url, name, description, type, dateModified }) {
   };
   if (dateModified) page.dateModified = dateModified;
   return page;
+}
+
+/* Service node for a vertical / product page. No prices here: prices live only on /packages and /aged-leads. */
+export function serviceJsonLd({ url, name, serviceType, description }) {
+  return {
+    '@type': 'Service',
+    '@id': `${url}#service`,
+    name,
+    serviceType,
+    description,
+    url,
+    provider: { '@id': `${SITE}/#organization` },
+    areaServed: { '@type': 'Country', name: 'United States' },
+    audience: { '@type': 'BusinessAudience', audienceType: 'Licensed insurance agents and agencies' },
+  };
 }
