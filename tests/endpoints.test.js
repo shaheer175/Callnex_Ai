@@ -323,6 +323,60 @@ describe('/admin auth', () => {
     const d2 = await (await packagesGet({ env })).json();
     expect(d2.products.find((p) => p.id === 'fe-leads').tiers.starter).toMatchObject({ qty: 50, total: 800 });
   });
+  it('offers: CRM creates an automatic sale; site lists it; checkout applies it on the server', async () => {
+    const env = makeEnv();
+    const cookie = cookieFrom(await login(env, 'test-admin-key'));
+    const page = await (await adminGet({ env, request: req('/admin?tab=offers&edit=new', { headers: { Cookie: cookie } }) })).text();
+    expect(page).toContain('New offer');
+    const csrf = page.match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+    const save = (extra) => adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'offer_save', csrf, tzo: '0', enabled: 'on', ...extra }) }) });
+
+    const bad = await save({ name: 'Too big', type: 'percent', value: '95' });
+    expect(await bad.text()).toContain('at most 90%');
+    expect((await save({ name: 'Holiday Sale', label: '20% OFF', type: 'percent', value: '20', 'scope_fe-leads': 'on', show_bar: 'on', ends: '2099-01-01T00:00' })).status).toBe(303);
+
+    const d = await (await packagesGet({ env, request: req('/api/packages') })).json();
+    expect(d.offers).toHaveLength(1);
+    expect(d.offers[0]).toMatchObject({ label: '20% OFF', type: 'percent', value: 20, scope: ['fe-leads'], show_bar: true, ends: '2099-01-01T00:00:00.000Z' });
+
+    const o = await (await orderPost({ env, request: jsonReq('/api/order', { customer: CUSTOMER, items: [{ lid: 'a', id: 'fe-leads:starter', config: CB }, { lid: 'b', id: 'fe-lt:starter', config: LT }] }) })).json();
+    expect(o.ok).toBe(true);
+    expect(o.total).toBe(800 * 0.8 + 450);
+    const rec = JSON.parse(await env.STORE.get(`order:${o.order}`));
+    expect(rec).toMatchObject({ subtotal: 1250, discounts: 160 });
+    expect(rec.items[0]).toMatchObject({ list_pack_price: 800, pack_price: 640, discount: 160, offer: { label: '20% OFF' } });
+    expect(rec.items[1].offer).toBeUndefined();
+  });
+  it('offers: coupon codes only apply when typed; bonus adds free units; first-order and dates are respected', async () => {
+    const env = makeEnv();
+    const now = Date.now();
+    await env.STORE.put('offers', JSON.stringify([
+      { id: 'cpn1', name: 'Welcome', label: 'WELCOME', type: 'flat', value: 100, scope: [], code: 'WELCOME10', enabled: true, first_order: true },
+      { id: 'bon1', name: 'Bonus', label: '+10% leads', type: 'bonus', value: 10, scope: ['fe-leads:pro'], code: '', enabled: true },
+      { id: 'old1', name: 'Old', label: 'OLD', type: 'percent', value: 50, scope: [], code: '', enabled: true, ends: new Date(now - 1000).toISOString() },
+      { id: 'soon', name: 'Soon', label: 'SOON', type: 'percent', value: 50, scope: [], code: '', enabled: true, starts: new Date(now + 86400000).toISOString() },
+    ]));
+    const pk = await (await packagesGet({ env, request: req('/api/packages') })).json();
+    expect(pk.offers.map((x) => x.id)).toEqual(['bon1']);
+    const ok = await (await packagesGet({ env, request: req('/api/packages?code=welcome10') })).json();
+    expect(ok.coupon).toMatchObject({ id: 'cpn1', code: true });
+    expect(JSON.stringify(ok)).not.toContain('WELCOME10');
+    const no = await (await packagesGet({ env, request: req('/api/packages?code=NOPE') })).json();
+    expect(no.coupon).toBeNull();
+
+    const place = async (coupon, email = CUSTOMER.email) => (await orderPost({ env, request: jsonReq('/api/order', { coupon, customer: { ...CUSTOMER, email }, items: [{ lid: 'a', id: 'fe-leads:starter', config: CB }, { lid: 'b', id: 'fe-leads:pro', config: CB }] }) })).json();
+    const a = await place('');
+    expect(a.total).toBe(800 + 1400);
+    let rec = JSON.parse(await env.STORE.get(`order:${a.order}`));
+    expect(rec.items[1]).toMatchObject({ bonus_units: 10, units: 110, pack_price: 1400 });
+    const b = await place('WELCOME10', 'new.customer@example.com');
+    expect(b.total).toBe(700 + 1400); // the $100 coupon beats nothing on starter; on pro the bonus ($140 worth) beats $100
+    rec = JSON.parse(await env.STORE.get(`order:${b.order}`));
+    expect(rec.items[0].offer.code).toBe('WELCOME10');
+    expect(rec.items[1].offer.id).toBe('bon1');
+    const c = await place('WELCOME10'); // same email ordered before: not a first order
+    expect(c.total).toBe(800 + 1400);
+  });
   it('email errors show on the dashboard and can be cleared', async () => {
     const env = makeEnv();
     await env.STORE.put('err:2026-12-02T18:10:27.275Z-KYWS', 'send: Resend 403');

@@ -126,7 +126,11 @@
           <h2>Order summary</h2>
           <ul class="co-items" id="coItems"></ul>
           <div class="co-line"><span>Subtotal</span><b id="coSub">$0</b></div>
+          <div class="co-line disc" id="coDiscRow" hidden><span>Offer savings</span><b id="coDisc">$0</b></div>
           <div class="co-line tot"><span>Total (USD)</span><b id="coTot">$0</b></div>
+          <p class="co-first" id="coFirstNote" hidden>First-order offers apply to new customers. Your final total is confirmed when you place the order.</p>
+          <form class="co-cpn" id="coCoupon" novalidate><label for="coCouponIn" class="sr-only">Coupon code</label><input id="coCouponIn" placeholder="Coupon code" autocomplete="off" maxlength="24"><button type="submit" class="btn btn-ghost btn-sm">Apply</button></form>
+          <p class="co-cpn-st" id="coCouponState" aria-live="polite"></p><button type="button" class="lnk co-cpn-x" id="coCouponX" hidden>Remove code</button>
           <ul class="co-trust"><li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Secure, encrypted checkout</li><li>Packages are valid for 30 days from onboarding</li><li>Our team confirms details and delivery before launch</li></ul>
           <a class="co-back" href="/packages">&larr; Continue browsing packages</a>
         </aside>

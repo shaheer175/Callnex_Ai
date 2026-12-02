@@ -7,12 +7,13 @@
  *          Board and table views, search, detail drawer with a timestamped status history.
  *  Appointments: requests from the appointment forms + chat assistant, New -> Contacted -> Closed.
  *  Pricing: package quantities + prices -> KV key "pricing" (site, /api/packages and checkout use them).
+ *  Offers: sales, bonus units and coupon codes -> KV key "offers" (shown on the site, applied at checkout on the server).
  *  Aged leads: prices, stock, previously-sold, states, on/off, budgets, min order -> KV key "aged".
  */
 import { AGED_DEFAULT, CATALOG } from './_lib/data.js';
 import { h, fmtMoney, clean, hmacHex, timingSafeEqual, rateLimit, agedCfg, listOrders, loadOrder, saveOrder, readBody,
   ORDER_STAGES, orderStage, setOrderStage, APPT_STAGES, listAppts, loadAppt, saveAppt, verifyPassword,
-  catalogCfg, pricingFromForm } from './_lib/core.js';
+  catalogCfg, pricingFromForm, loadOffers, saveOffers, offerFromForm, offerState } from './_lib/core.js';
 
 const COOKIE = 'cnxadmin';
 const TTL = 8 * 3600;
@@ -98,6 +99,7 @@ td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:middle}tr.r
 ol.tl{list-style:none;margin:0;padding:0 0 0 4px}ol.tl li{position:relative;padding:0 0 12px 22px;border-left:1px solid var(--line2)}ol.tl li:last-child{border-left-color:transparent}ol.tl li::before{content:"";position:absolute;left:-6px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px rgba(113,232,189,.6)}ol.tl span{display:block;color:var(--mut);font-size:12.5px}
 form.inline{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}
 tr.grp td{background:rgba(113,232,189,.05);padding-top:14px}table.price input{padding:7px 9px}
+.oform label{display:block;font-size:12.5px;color:var(--mut);font-weight:600;margin:12px 0 0}.oform label input:not([type=checkbox]),.oform label select{display:block;width:100%;margin-top:5px;color:var(--txt)}.oform .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.oform fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding:8px 12px 12px}.oform legend{font-size:12.5px;color:var(--mut);font-weight:600;padding:0 4px}.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.oform label.ck,.checks label.ck{display:flex;gap:8px;align-items:center;color:var(--txt);font-weight:500;font-size:13.5px;margin-top:8px}.ck input{width:16px;height:16px;accent-color:#5fdcae}code{background:rgba(113,232,189,.12);padding:2px 7px;border-radius:6px;color:var(--mint)}button.danger{color:var(--red);border-color:rgba(255,90,90,.35)}a.btn{display:inline-block}a.btn:hover{text-decoration:none}@media (max-width:560px){.oform .row2,.checks{grid-template-columns:1fr}}
 table.ag{font-size:13px}table.ag td{padding:6px 8px}table.ag th{padding:6px 8px}table.ag input[type=text]{padding:6px 8px;width:auto}
 pre{white-space:pre-wrap;font-size:12px;color:var(--mut);margin:0}
 .login{min-height:100vh;display:grid;place-items:center;padding:24px}
@@ -114,6 +116,7 @@ const ICON = {
   dashboard: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
   orders: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/>',
   appointments: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  offers: '<path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
   pricing: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   aged: '<path d="M12 6v12M9 9h4.5a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3H15"/><circle cx="12" cy="12" r="9"/>',
 };
@@ -131,7 +134,7 @@ function shell(active, csrf, title, msg, body, opts = {}) {
   const nv = (tab, label, badge) => `<a class="nv${active === tab ? ' on' : ''}" href="/admin?tab=${tab}"${active === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[tab]}</svg>${label}${badge ? `<b>${badge}</b>` : ''}</a>`;
   return doc(title, `<div class="app">
 <aside class="side"><div class="brand">${CUBE}<div>CallNexAI<small>CRM</small></div></div>
-${nv('dashboard', 'Dashboard')}${nv('orders', 'Orders', opts.pending)}${nv('appointments', 'Appointments', opts.newAppts)}${nv('pricing', 'Pricing')}${nv('aged', 'Aged leads')}
+${nv('dashboard', 'Dashboard')}${nv('orders', 'Orders', opts.pending)}${nv('appointments', 'Appointments', opts.newAppts)}${nv('pricing', 'Pricing')}${nv('offers', 'Offers')}${nv('aged', 'Aged leads')}
 <form method="post"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf" value="${h(csrf)}"><button type="submit" class="ghost sm">Sign out</button></form></aside>
 <main class="main"><div class="head"><h1>${h(title)}</h1>${opts.headRight || ''}</div>
 ${msg ? `<div class="msg" role="status">${h(msg)}</div>` : ''}${body}</main></div>${opts.drawer || ''}`);
@@ -187,6 +190,7 @@ function orderDrawer(o, csrf, closeUrl) {
   const items = (o.items || []).map((l, i) => `<div class="item">
       <h4>${i + 1}. ${h(l.product)} <small>· ${h(l.campaign)} · ${h(l.tier_name)}</small></h4>
       <small>${Number(l.packs)} × ${Number(l.pack_qty)} ${h(l.unit_label)} = ${Number(l.units)} ${h(l.unit_label)} @ $${Number(l.unit_price).toFixed(2)} · subtotal <b>$${fmtMoney(l.subtotal)}</b></small>
+      ${l.offer ? `<div style="margin-top:4px"><span class="pill st-active">${h(l.offer.label)}</span> <small>${l.discount ? `saved $${fmtMoney(l.discount)}` : ''}${l.bonus_units ? `+${Number(l.bonus_units)} bonus ${h(l.unit_label)} included` : ''}${l.offer.code ? ` · code ${h(l.offer.code)}` : ''}</small></div>` : ''}
       ${(l.meta || []).length ? `<div class="cfg">${l.meta.map((r) => `<div><span>${h(r[0])}</span>${h(r[1])}</div>`).join('')}</div>` : ''}
       <div class="cfg">${(l.config || []).map((r) => `<div><span>${h(r.label)}</span>${h(r.display)}</div>`).join('')}</div>
     </div>`).join('');
@@ -259,6 +263,79 @@ const counts = (orders, appts) => {
 const badges = (c) => ({ pending: c.pending || '', newAppts: c.newAppts || '' });
 
 /* ------------------------------------------------------------------ pages */
+const TYPE_TXT = (o) => (o.type === 'percent' ? `${o.value}% off` : o.type === 'flat' ? `$${fmtMoney(o.value)} off each package` : `+${o.value}% bonus ${'units'}`);
+const STATE_PILL = { live: ['Live', 'st-delivered'], scheduled: ['Scheduled', 'st-active'], ended: ['Ended', 'st-cancelled'], off: ['Off', ''] };
+function scopeTxt(o) {
+  const sc = o.scope || [];
+  if (!sc.length) return 'All packages';
+  return sc.map((k) => (k === 'aged' ? 'Aged leads' : CATALOG[k]?.name || k)).join(', ');
+}
+
+function offerForm(o, csrf) {
+  const v = o || { type: 'percent', enabled: true, scope: [] };
+  const products = [...Object.entries(CATALOG).filter(([, p]) => !p.quote).map(([k, p]) => [k, p.name]), ['aged', 'Aged leads']];
+  const sel = (t, l) => `<option value="${t}"${v.type === t ? ' selected' : ''}>${l}</option>`;
+  return `<a class="shade" href="/admin?tab=offers" aria-label="Close"></a>
+<aside class="drawer" role="dialog" aria-label="${o ? 'Edit offer' : 'New offer'}">
+  <div class="dh"><h2>${o ? 'Edit offer' : 'New offer'}</h2><a class="x" href="/admin?tab=offers" aria-label="Close">×</a></div>
+  <form method="post" class="oform" data-tz>
+    <input type="hidden" name="action" value="offer_save"><input type="hidden" name="csrf" value="${h(csrf)}"><input type="hidden" name="id" value="${h(v.id || '')}"><input type="hidden" name="tzo" value="0">
+    <label>Offer name<input name="name" value="${h(v.name || '')}" placeholder="e.g. Holiday Sale" required maxlength="80"></label>
+    <label>Badge text on the website <small class="mut">(short, e.g. "20% OFF" or "Holiday Sale")</small><input name="label" value="${h(v.label || '')}" maxlength="40"></label>
+    <div class="row2">
+      <label>Type<select name="type">${sel('percent', 'Percent off each package')}${sel('flat', 'Dollar amount off each package')}${sel('bonus', 'Bonus units free (% extra)')}</select></label>
+      <label>Value <small class="mut">(% or $)</small><input name="value" type="number" step="0.01" min="0.01" value="${h(v.value ?? '')}" required></label>
+    </div>
+    <fieldset><legend>Applies to <small class="mut">(none ticked = all packages)</small></legend>
+      <div class="checks">${products.map(([k, n]) => `<label class="ck"><input type="checkbox" name="scope_${k}"${(v.scope || []).includes(k) ? ' checked' : ''}> ${h(n)}</label>`).join('')}</div>
+    </fieldset>
+    <div class="row2">
+      <label>Starts <small class="mut">(empty = now)</small><input type="datetime-local" name="starts" data-iso="${h(v.starts || '')}"></label>
+      <label>Ends <small class="mut">(empty = no end)</small><input type="datetime-local" name="ends" data-iso="${h(v.ends || '')}"></label>
+    </div>
+    <div class="row2">
+      <label>Coupon code <small class="mut">(empty = applies automatically)</small><input name="code" value="${h(v.code || '')}" placeholder="e.g. WELCOME10" maxlength="24" style="text-transform:uppercase"></label>
+      <label>Minimum order ($) <small class="mut">(optional)</small><input name="min_subtotal" type="number" step="1" min="0" value="${h(v.min_subtotal || '')}"></label>
+    </div>
+    <label class="ck"><input type="checkbox" name="first_order"${v.first_order ? ' checked' : ''}> First order only (new customers)</label>
+    <label class="ck"><input type="checkbox" name="show_bar"${v.show_bar ? ' checked' : ''}> Show a sale bar at the top of the website${' '}<small class="mut">(with a countdown when there is an end date)</small></label>
+    <label class="ck"><input type="checkbox" name="enabled"${v.enabled ? ' checked' : ''}> Offer is on</label>
+    <div class="acts"><button type="submit">Save offer</button><a class="btn ghost" href="/admin?tab=offers">Cancel</a></div>
+  </form>
+</aside>`;
+}
+
+function offersPage(offers, csrf, msg, edit, draft = null) {
+  const now = Date.now();
+  const rows = offers.map((o) => {
+    const st = offerState(o, now), [lbl, cls] = STATE_PILL[st];
+    return `<tr class="row">
+      <td><a class="rowlink" href="/admin?tab=offers&amp;edit=${h(o.id)}">${h(o.name)}</a><div class="mut" style="font-size:12.5px">Badge: ${h(o.label)}</div></td>
+      <td>${h(TYPE_TXT(o))}${o.first_order ? '<div class="mut" style="font-size:12.5px">First order only</div>' : ''}${o.min_subtotal ? `<div class="mut" style="font-size:12.5px">Min order $${fmtMoney(o.min_subtotal)}</div>` : ''}</td>
+      <td class="hide-m">${h(scopeTxt(o))}</td>
+      <td>${o.code ? `<code>${h(o.code)}</code>` : '<span class="mut">Automatic</span>'}</td>
+      <td class="hide-m mut" style="font-size:13px"><span data-when="${h(o.starts || '')}">${o.starts ? h(when(o.starts)) + ' UTC' : 'Now'}</span> → <span data-when="${h(o.ends || '')}">${o.ends ? h(when(o.ends)) + ' UTC' : 'No end'}</span></td>
+      <td><span class="pill ${cls}">${lbl}</span></td>
+      <td><div class="acts" style="margin:0">${postBtn(csrf, { action: 'offer_toggle', id: o.id }, o.enabled ? 'Turn off' : 'Turn on', 'ghost sm')}<a class="btn ghost sm" href="/admin?tab=offers&amp;edit=${h(o.id)}">Edit</a>${postBtn(csrf, { action: 'offer_delete', id: o.id }, 'Delete', 'ghost sm danger')}</div></td></tr>`;
+  }).join('');
+  const editing = draft ? offerForm(draft, csrf) : edit === 'new' ? offerForm(null, csrf) : edit ? (offers.find((o) => o.id === edit) ? offerForm(offers.find((o) => o.id === edit), csrf) : '') : '';
+  return shell('offers', csrf, 'Offers', msg, `
+<p class="mut">Sales, bonuses and coupon codes. Automatic offers show on the Packages page (badge, old price crossed out) and apply at checkout by themselves. Coupon offers apply only when the customer types the code at checkout. Each package gets the single best offer, never more than 90% off. The server checks every offer again when an order is placed.</p>
+<section class="panel scroll"><table><thead><tr><th>Offer</th><th>Deal</th><th class="hide-m">Applies to</th><th>Code</th><th class="hide-m">When</th><th>Status</th><th></th></tr></thead>
+<tbody>${rows || '<tr><td colspan="7" class="mut">No offers yet. Click "New offer" to create your first one.</td></tr>'}</tbody></table></section>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  function pad(n) { return String(n).padStart(2, '0'); }
+  document.querySelectorAll('[data-when]').forEach(function (s) { var v = s.getAttribute('data-when'); if (v) { var d = new Date(v); s.textContent = d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } });
+  document.querySelectorAll('form[data-tz]').forEach(function (f) {
+    f.querySelectorAll('input[data-iso]').forEach(function (i) { var v = i.getAttribute('data-iso'); if (v) { var d = new Date(v); i.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); } });
+    f.addEventListener('submit', function () { f.querySelector('[name=tzo]').value = String(new Date().getTimezoneOffset()); });
+  });
+  document.querySelectorAll('button.danger').forEach(function (b) { b.form.addEventListener('submit', function (e) { if (!confirm('Delete this offer? This cannot be undone.')) e.preventDefault(); }); });
+});
+</script>`, { headRight: '<a class="btn" href="/admin?tab=offers&amp;edit=new">+ New offer</a>', drawer: editing });
+}
+
 function pricingPage(cat, csrf, msg, errors = []) {
   let changed = 0;
   const rows = Object.entries(cat).map(([pid, p]) => {
@@ -450,6 +527,7 @@ export async function onRequestGet({ request, env }) {
   const tab = p('tab') || 'dashboard';
   if (tab === 'aged') return agedPage(await agedCfg(env), csrf, msg);
   if (tab === 'pricing') return pricingPage(await catalogCfg(env), csrf, msg);
+  if (tab === 'offers') return offersPage(await loadOffers(env), csrf, msg, p('edit'));
   const [orders, appts] = await Promise.all([listOrders(env), listAppts(env)]);
   if (tab === 'orders') {
     const view = p('view') === 'table' ? 'table' : 'board';
@@ -486,6 +564,28 @@ export async function onRequestPost({ request, env }) {
   if (!timingSafeEqual(String(f.csrf ?? ''), await csrfFor(env, exp))) return doc('Expired', '<div class="login"><div class="lcard"><h1>Session expired</h1><p class="mut"><a href="/admin">Reload</a></p></div></div>', 403);
 
   if (f.action === 'logout') return redirect('/admin', `${COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict`);
+
+  if (f.action === 'offer_save') {
+    const r = offerFromForm(f);
+    const list = await loadOffers(env);
+    if (r.error) {
+      const draft = { ...f, enabled: !!f.enabled, first_order: !!f.first_order, show_bar: !!f.show_bar, starts: '', ends: '', scope: Object.keys(f).filter((k) => k.startsWith('scope_')).map((k) => k.slice(6)) };
+      return offersPage(list, await csrfFor(env, exp), `Not saved: ${r.error}`, f.id || 'new', draft);
+    }
+    const i = list.findIndex((o) => o.id === r.offer.id);
+    if (i > -1) { r.offer.created = list[i].created; list[i] = r.offer; } else list.unshift(r.offer);
+    await saveOffers(env, list);
+    return redirect('/admin?tab=offers&msg=' + encodeURIComponent(`Offer "${r.offer.name}" saved (${offerState(r.offer)}).`));
+  }
+  if (f.action === 'offer_toggle' || f.action === 'offer_delete') {
+    const list = await loadOffers(env);
+    const o = list.find((x) => x.id === f.id);
+    if (!o) return redirect('/admin?tab=offers&msg=' + encodeURIComponent('Offer not found.'));
+    if (f.action === 'offer_toggle') o.enabled = !o.enabled;
+    await saveOffers(env, f.action === 'offer_delete' ? list.filter((x) => x.id !== f.id) : list);
+    const done = f.action === 'offer_delete' ? 'deleted' : o.enabled ? 'turned on' : 'turned off';
+    return redirect('/admin?tab=offers&msg=' + encodeURIComponent(`Offer "${o.name}" ${done}.`));
+  }
 
   if (f.action === 'pricing_save') {
     const { pricing, errors } = pricingFromForm(f);
