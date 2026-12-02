@@ -295,6 +295,17 @@ describe('/admin auth', () => {
     const r = await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'stage', csrf, order: 'CNX-000000-AAAAA', to: 'active', back: 'https://evil.example/admin' }) }) });
     expect(r.headers.get('Location').startsWith('/admin?tab=orders')).toBe(true);
   });
+  it('email errors show on the dashboard and can be cleared', async () => {
+    const env = makeEnv();
+    await env.STORE.put('err:2026-12-02T18:10:27.275Z-KYWS', 'send: Resend 403');
+    const cookie = cookieFrom(await login(env, 'test-admin-key'));
+    let page = await (await adminGet({ env, request: req('/admin', { headers: { Cookie: cookie } }) })).text();
+    expect(page).toContain('Recent email errors');
+    const csrf = page.match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+    await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'clear_errors', csrf }) }) });
+    page = await (await adminGet({ env, request: req('/admin', { headers: { Cookie: cookie } }) })).text();
+    expect(page).not.toContain('Recent email errors');
+  });
   it('admin returns 503 when the login secrets are not set', async () => {
     expect((await adminGet({ env: makeEnv({ ADMIN_PASS_HASH: '' }), request: req('/admin') })).status).toBe(503);
     expect((await adminGet({ env: makeEnv({ ADMIN_KEY: '' }), request: req('/admin') })).status).toBe(503);

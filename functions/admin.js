@@ -279,7 +279,7 @@ function dashboardPage(orders, appts, csrf, msg, errs) {
   <section class="panel"><div class="ph"><h2>Recent appointments</h2><a href="/admin?tab=appointments">View all</a></div>
     <div class="scroll"><table><tbody>${recentA || '<tr><td class="mut">No appointments yet.</td></tr>'}</tbody></table></div></section>
 </div>
-${errs.length ? `<section class="panel pad"><h2 style="margin:0 0 8px;font-size:15px">Recent email errors</h2><pre>${errs.map((e) => h(e)).join('\n')}</pre></section>` : ''}`, badges(c));
+${errs.length ? `<section class="panel pad"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><h2 style="margin:0;font-size:15px">Recent email errors</h2>${postBtn(csrf, { action: 'clear_errors' }, 'Clear', 'ghost sm')}</div><p class="mut" style="margin:0 0 8px;font-size:13px">Times are UTC. Clear them once you have read them; new problems will show here again.</p><pre>${errs.map((e) => h(e)).join('\n')}</pre></section>` : ''}`, badges(c));
 }
 
 function ordersPage(orders, appts, csrf, msg, { view, status, q, open }) {
@@ -446,6 +446,12 @@ export async function onRequestPost({ request, env }) {
   if (!timingSafeEqual(String(f.csrf ?? ''), await csrfFor(env, exp))) return doc('Expired', '<div class="login"><div class="lcard"><h1>Session expired</h1><p class="mut"><a href="/admin">Reload</a></p></div></div>', 403);
 
   if (f.action === 'logout') return redirect('/admin', `${COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict`);
+
+  if (f.action === 'clear_errors') {
+    const r = await env.STORE.list({ prefix: 'err:' });
+    await Promise.all(r.keys.map((k) => env.STORE.delete(k.name)));
+    return redirect('/admin?msg=' + encodeURIComponent('Email error list cleared.'));
+  }
 
   if (f.action === 'aged_save') {
     await env.STORE.put('aged', JSON.stringify(agedFromForm(f)));
