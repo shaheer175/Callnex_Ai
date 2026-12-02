@@ -26,7 +26,7 @@ describe('POST /api/send', () => {
     const env = makeEnv();
     const r = await sendPost({ env, request: req('/api/send', { method: 'POST', body: form({ name: 'Ann', email: 'ann@example.com', service: 'Medicare', package: 'fe-leads:pro' }) }) });
     expect(await r.json()).toEqual({ ok: true });
-    expect(mails.map((m) => m.to[0])).toEqual(['Shaheerkhalid526@gmail.com', 'Rohail331@gmail.com', 'info@callnexai.com']);
+    expect(mails.map((m) => m.to[0])).toEqual(['shaheerkhalid526@gmail.com', 'rohail331@gmail.com', 'info@callnexai.com']);
     expect(mails[0].reply_to).toBe('ann@example.com');
     expect(mails[0].text).toContain('Final Expense Leads - Professional (100 leads, total $1,400, $14 per lead)');
     expect([...env.STORE.m.keys()].some((k) => k.startsWith('log:lead:'))).toBe(true);
@@ -60,12 +60,12 @@ describe('POST /api/send', () => {
   it('one rejected inbox does not block the others (unverified Resend domain)', async () => {
     fetch.mockImplementation(async (url, init) => {
       const b = JSON.parse(init.body);
-      if (b.to[0] !== 'Shaheerkhalid526@gmail.com') return new Response('{"message":"testing domain"}', { status: 403 });
+      if (b.to[0] !== 'shaheerkhalid526@gmail.com') return new Response('{"message":"testing domain"}', { status: 403 });
       mails.push(b); return new Response('{}', { status: 200 });
     });
     const env = makeEnv();
     const r = await sendPost({ env, request: jsonReq('/api/send', { name: 'A', email: 'a@example.com' }) });
-    expect(r.status).toBe(200); expect(mails.map((m) => m.to[0])).toEqual(['Shaheerkhalid526@gmail.com']);
+    expect(r.status).toBe(200); expect(mails.map((m) => m.to[0])).toEqual(['shaheerkhalid526@gmail.com']);
     expect([...env.STORE.m.keys()].some((k) => k.startsWith('err:'))).toBe(true);
   });
   it('still succeeds (saved to KV) when email delivery fails', async () => {
@@ -73,7 +73,7 @@ describe('POST /api/send', () => {
     expect(r.status).toBe(200);
   });
   it('team list default matches the brief', () => {
-    expect(DATA_TEAM).toEqual(['Shaheerkhalid526@gmail.com', 'Rohail331@gmail.com', 'info@callnexai.com']);
+    expect(DATA_TEAM).toEqual(['shaheerkhalid526@gmail.com', 'rohail331@gmail.com', 'info@callnexai.com']);
     expect(TEAM_EMAILS).toBeUndefined();
   });
 });
@@ -89,7 +89,7 @@ describe('POST /api/order', () => {
     const saved = JSON.parse(await env.STORE.get(`order:${d.order}`));
     expect(saved.payment_status).toBe('unpaid');
     expect(saved.items[1].meta).toContainEqual(['Selected budget', '$750']);
-    expect(mails.map((m) => m.to)).toEqual([['Shaheerkhalid526@gmail.com'], ['Rohail331@gmail.com'], ['info@callnexai.com'], ['jane@example.com']]);
+    expect(mails.map((m) => m.to)).toEqual([['shaheerkhalid526@gmail.com'], ['rohail331@gmail.com'], ['info@callnexai.com'], ['jane@example.com']]);
     expect(mails[0].text).toContain('ORDER TOTAL: $2,150 USD');
   });
   it('card + Stripe key creates a Checkout session but does NOT mark paid', async () => {

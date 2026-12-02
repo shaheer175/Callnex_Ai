@@ -131,7 +131,8 @@ export function siteUrl(env) {
  * Returns {ok, why}.
  */
 export async function sendMail(env, to, subject, text, replyTo = '') {
-  to = [...new Set((Array.isArray(to) ? to : [to]).filter(validEmail))];
+  // lower-case: Resend compares addresses exactly ("Shaheer..." was rejected as not the account owner's)
+  to = [...new Set((Array.isArray(to) ? to : [to]).filter(validEmail).map((e) => String(e).trim().toLowerCase()))];
   if (!to.length) return { ok: false, why: 'No valid recipient' };
   if (!env.RESEND_API_KEY) return { ok: false, why: 'RESEND_API_KEY is not set' };
   const body = { from: `CallNexAI Website <${fromEmail(env)}>`, to, subject, text };
