@@ -40,7 +40,7 @@ export async function onRequestPost({ request, env }) {
 
   const saved = await logEvent(env, 'lead', { source, name, company, email, phone, service, package: pkg, date, message }).catch(() => false);
   const sent = await notifyTeam(env, `New CallNexAI Request (${source})`, text, email);
-  if (!sent.ok) await logError(env, `send: ${sent.why}`);
+  if (sent.why) await logError(env, `send: ${sent.why}`);
   if (sent.ok || saved) return json({ ok: true });
   return json({ ok: false, error: `We could not send your request. Please email us directly at ${fromEmail(env)}.` }, 500);
 }

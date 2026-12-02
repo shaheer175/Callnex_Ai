@@ -149,8 +149,15 @@ export async function sendMail(env, to, subject, text, replyTo = '') {
   }
 }
 
+/**
+ * Email every team inbox, one message per inbox, so one rejected address (for example while the
+ * domain is not yet verified in Resend, when only the account owner's address is accepted)
+ * does not stop the others. ok = at least one inbox accepted it.
+ */
 export async function notifyTeam(env, subject, text, replyTo = '') {
-  return sendMail(env, teamEmails(env), subject, text, replyTo);
+  const results = await Promise.all(teamEmails(env).map((to) => sendMail(env, [to], subject, text, replyTo)));
+  const ok = results.some((r) => r.ok);
+  return { ok, why: results.filter((r) => !r.ok).map((r) => r.why).join(' | ') };
 }
 
 /** Backup copy of every lead / event in KV (kept 180 days). */

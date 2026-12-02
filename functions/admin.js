@@ -73,7 +73,7 @@ ${msg ? `<div class="msg">${h(msg)}</div>` : ''}
 </form>`, status);
 }
 
-function ordersPage(orders, csrf, msg) {
+function ordersPage(orders, csrf, msg, errs = []) {
   const revenue = orders.filter((o) => o.payment_status === 'paid').reduce((s, o) => s + Number(o.total || 0), 0);
   const list = orders.map((o) => {
     const cu = o.customer || {};
@@ -115,7 +115,8 @@ function ordersPage(orders, csrf, msg) {
   return page(`<div class="top"><h1>Orders (${orders.length})</h1><div><a href="/admin?tab=aged">Aged leads</a> &nbsp;·&nbsp; <form method="post" style="display:inline"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf" value="${h(csrf)}"><button type="submit" style="padding:4px 10px">Sign out</button></form></div></div>
 ${msg ? `<div class="msg">${h(msg)}</div>` : ''}
 <p style="color:var(--mut)">Paid so far: <b style="color:var(--txt)">$${fmtMoney(revenue)}</b></p>
-${orders.length ? list : '<div class="card" style="padding:22px;color:var(--mut)">No orders yet.</div>'}`);
+${orders.length ? list : '<div class="card" style="padding:22px;color:var(--mut)">No orders yet.</div>'}
+${errs.length ? `<h3>Recent email errors (last 30 days)</h3><pre>${errs.map((e) => h(e)).join('\n')}</pre>` : ''}`);
 }
 
 const ageKey = (sid, aid) => `a_${sid}_${aid.replace('-', '_').replace('+', 'p')}_`;
@@ -191,7 +192,12 @@ export async function onRequestGet({ request, env }) {
   const csrf = await csrfFor(env, exp);
   const msg = url.searchParams.get('msg') || '';
   if (url.searchParams.get('tab') === 'aged') return agedPage(await agedCfg(env), csrf, msg);
-  return ordersPage(await listOrders(env), csrf, msg);
+  const errs = [];
+  if (env.STORE) {
+    const r = await env.STORE.list({ prefix: 'err:' });
+    for (const k of r.keys.map((x) => x.name).sort().reverse().slice(0, 6)) errs.push(`${k.slice(4, 23)}  ${await env.STORE.get(k)}`);
+  }
+  return ordersPage(await listOrders(env), csrf, msg, errs);
 }
 
 export async function onRequestPost({ request, env }) {

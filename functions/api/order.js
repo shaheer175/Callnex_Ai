@@ -43,7 +43,7 @@ export async function onRequestPost({ request, env }) {
   await logEvent(env, 'order', { order, name: record.customer.name, email: record.customer.email, total: record.total }).catch(() => {});
 
   const sent = await notifyTeam(env, `New CallNexAI order ${order} - $${fmtMoney(record.total)}`, orderEmailText(record, payLabel, mode), record.customer.email);
-  if (!sent.ok) await logError(env, `order ${order}: ${sent.why}`);
+  if (sent.why) await logError(env, `order ${order}: ${sent.why}`);
   if (!sent.ok && !saved) return json({ ok: false, error: `We could not record your order. Please email ${fromEmail(env)}.` }, 500);
 
   const conf = `Hi ${record.customer.name},\n\nThank you for your order with CallNexAI.\n\n${orderEmailText(record, payLabel, mode, true)}`
