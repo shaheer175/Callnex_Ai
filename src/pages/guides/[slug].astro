@@ -7,6 +7,12 @@ export function getStaticPaths() {
   return GUIDES.map((g) => ({ params: { slug: g.slug }, props: { g } }));
 }
 const { g } = Astro.props;
+/* "On this page" contents: give each h2 in the guide body an id, list them in a collapsible box. */
+const slugify = (t) => t.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const toc = [];
+const sections = g.sections.replace(/<h2>(.*?)<\/h2>/g, (_, t) => { const id = slugify(t); toc.push({ id, t: t.replace(/<[^>]+>/g, '') }); return `<h2 id="${id}">${t}</h2>`; });
+const words = (g.answer + ' ' + g.sections.replace(/<[^>]+>/g, ' ') + ' ' + g.faq.map((f) => f.q + ' ' + f.a).join(' ')).split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(2, Math.round(words / 220));
 const path = `/guides/${g.slug}`;
 const url = SITE + path;
 const nice = new Date(g.reviewed + 'T12:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -62,6 +68,7 @@ const meta = {
       <div class="guide-meta">
         <span>By <b>CallNexAI Editorial Team</b></span>
         <span>Last reviewed: <time datetime={g.reviewed}><b>{nice}</b></time></span>
+        <span>{minutes} min read</span>
         <span>Related: <a href={g.vertical.href}>{g.vertical.label}</a></span>
       </div>
 
@@ -71,7 +78,14 @@ const meta = {
         <p>{g.answer}</p>
       </div>
 
-      <div class="prose" set:html={g.sections} />
+      {toc.length > 2 && (
+        <details class="toc">
+          <summary>On this page</summary>
+          <ol>{toc.map((x) => <li><a href={`#${x.id}`}>{x.t}</a></li>)}<li><a href="#faqh">Frequently asked questions</a></li></ol>
+        </details>
+      )}
+
+      <div class="prose" set:html={sections} />
 
       <section class="prose" aria-labelledby="faqh">
         <h2 id="faqh">Frequently asked questions</h2>

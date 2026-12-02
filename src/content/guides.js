@@ -6,6 +6,7 @@
  */
 
 import { MORE_GUIDES } from './guides-more.js';
+import { BATCH2_GUIDES } from './guides-batch2.js';
 
 const BASE_GUIDES = [
   {
@@ -229,7 +230,7 @@ const BASE_GUIDES = [
   },
 ];
 
-export const GUIDES = [...BASE_GUIDES, ...MORE_GUIDES];
+export const GUIDES = [...BASE_GUIDES, ...MORE_GUIDES, ...BATCH2_GUIDES];
 
 /* Topic order on /guides. */
 export const TOPICS = ['Lead types', 'Working leads', 'Medicare', 'Final expense', 'ACA', 'Mortgage protection', 'IUL'];
