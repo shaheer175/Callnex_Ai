@@ -10,7 +10,10 @@ export class MemoryKV {
 }
 
 export function makeEnv(extra = {}) {
-  return { STORE: new MemoryKV(), ADMIN_KEY: 'test-admin-key', RESEND_API_KEY: 're_test', ...extra };
+  return { STORE: new MemoryKV(), ADMIN_KEY: 'test-session-secret', ADMIN_USER: 'admin',
+    // PBKDF2 hash of the test password 'test-admin-key' (1000 iterations keeps tests fast).
+    ADMIN_PASS_HASH: 'pbkdf2$1000$00112233445566778899aabbccddeeff$e4795e572efd6d3bd710b2f322a2735ddc1c201e32a7aa8a4166a3e7b766080b',
+    RESEND_API_KEY: 're_test', ...extra };
 }
 
 export const CUSTOMER = { name: 'Jane Agent', agency: 'Jane Agency LLC', phone: '(312) 555-0142', email: 'jane@example.com', states: ['TX', 'FL'] };

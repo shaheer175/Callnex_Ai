@@ -131,7 +131,8 @@ export function siteUrl(env) {
  * Returns {ok, why}.
  */
 export async function sendMail(env, to, subject, text, replyTo = '') {
-  to = [...new Set((Array.isArray(to) ? to : [to]).filter(validEmail))];
+  // lower-case: Resend compares addresses exactly ("Shaheer..." was rejected as not the account owner's)
+  to = [...new Set((Array.isArray(to) ? to : [to]).filter(validEmail).map((e) => String(e).trim().toLowerCase()))];
   if (!to.length) return { ok: false, why: 'No valid recipient' };
   if (!env.RESEND_API_KEY) return { ok: false, why: 'RESEND_API_KEY is not set' };
   const body = { from: `CallNexAI Website <${fromEmail(env)}>`, to, subject, text };
@@ -149,8 +150,15 @@ export async function sendMail(env, to, subject, text, replyTo = '') {
   }
 }
 
+/**
+ * Email every team inbox, one message per inbox, so one rejected address (for example while the
+ * domain is not yet verified in Resend, when only the account owner's address is accepted)
+ * does not stop the others. ok = at least one inbox accepted it.
+ */
 export async function notifyTeam(env, subject, text, replyTo = '') {
-  return sendMail(env, teamEmails(env), subject, text, replyTo);
+  const results = await Promise.all(teamEmails(env).map((to) => sendMail(env, [to], subject, text, replyTo)));
+  const ok = results.some((r) => r.ok);
+  return { ok, why: results.filter((r) => !r.ok).map((r) => r.why).join(' | ') };
 }
 
 /** Backup copy of every lead / event in KV (kept 180 days). */
@@ -330,8 +338,46 @@ export function agedPublic(c) {
   return out;
 }
 
-export function publicCatalog() {
-  return Object.entries(CATALOG).map(([id, p]) => ({
+/** Package catalog with the admin's saved prices (KV key "pricing") applied over the defaults in data.js. */
+export async function catalogCfg(env) {
+  let saved = null;
+  try { saved = env?.STORE ? JSON.parse((await env.STORE.get('pricing')) || 'null') : null; } catch { saved = null; }
+  return mergePricing(saved);
+}
+export function mergePricing(saved) {
+  const out = JSON.parse(JSON.stringify(CATALOG));
+  if (!saved || typeof saved !== 'object') return out;
+  for (const [pid, p] of Object.entries(out)) {
+    if (p.quote || !p.tiers) continue;
+    for (const [tid, t] of Object.entries(p.tiers)) {
+      const v = saved[pid]?.[tid];
+      if (!v) continue;
+      const qty = Number(v.qty), total = Number(v.total);
+      if (Number.isInteger(qty) && qty >= 1 && qty <= 100000) t.qty = qty;
+      if (Number.isFinite(total) && total >= 1 && total <= 1000000) t.total = Math.round(total * 100) / 100;
+    }
+  }
+  return out;
+}
+/** Read the pricing form (fields p_<pid>_<tier>_qty / _total). Returns {pricing, errors}. Invalid cells keep nothing and are reported. */
+export function pricingFromForm(f) {
+  const pricing = {}, errors = [];
+  for (const [pid, p] of Object.entries(CATALOG)) {
+    if (p.quote || !p.tiers) continue;
+    for (const [tid, t] of Object.entries(p.tiers)) {
+      const k = `p_${pid}_${tid}_`;
+      const qs = String(f[`${k}qty`] ?? '').trim(), ts = String(f[`${k}total`] ?? '').replace(/[$,\s]/g, '');
+      const qty = Number(qs), total = Number(ts);
+      if (!/^\d+$/.test(qs) || qty < 1 || qty > 100000) { errors.push(`${p.name} ${t.name}: quantity must be a whole number from 1 to 100,000.`); continue; }
+      if (!/^\d+(\.\d{1,2})?$/.test(ts) || total < 1 || total > 1000000) { errors.push(`${p.name} ${t.name}: package price must be between $1 and $1,000,000.`); continue; }
+      (pricing[pid] ||= {})[tid] = { qty, total: Math.round(total * 100) / 100 };
+    }
+  }
+  return { pricing, errors };
+}
+
+export function publicCatalog(catalog = CATALOG) {
+  return Object.entries(catalog).map(([id, p]) => ({
     id, name: p.name, unit: p.unit, label: p.label || `${p.unit}s`, quote: !!p.quote,
     tiers: Object.fromEntries(Object.entries(p.tiers || {}).map(([k, t]) => [k, { name: t.name, qty: t.qty, total: t.total }])),
   }));
@@ -343,7 +389,7 @@ export function publicCatalog() {
  * Validate + re-price an order (pure). Returns {status, body} on failure or {lines, customer, subtotal} on success.
  * Any price, total or budget sent by the browser is ignored or validated against server data.
  */
-export function buildOrder(input, aged) {
+export function buildOrder(input, aged, catalog = CATALOG, offers = [], ctx = {}) {
   const cu = input && typeof input.customer === 'object' && input.customer ? input.customer : {};
   const errors = { customer: {}, items: {} };
   const name = clean(cu.name, 120), agency = clean(cu.agency, 160);
@@ -390,7 +436,7 @@ export function buildOrder(input, aged) {
       continue;
     }
     const [pid = '', tier = ''] = id.split(':');
-    const p = CATALOG[pid];
+    const p = catalog[pid];
     if (!p || p.quote || !p.tiers?.[tier]) continue;
     const t = p.tiers[tier];
     const [e, snap] = validateConfig(pid, it.config);
@@ -406,7 +452,26 @@ export function buildOrder(input, aged) {
   if (Object.keys(errors.customer).length || Object.keys(errors.items).length) {
     return { status: 422, body: { ok: false, error: 'Please fix the highlighted fields.', errors } };
   }
-  return { lines, customer: { name, agency, phone, email, states }, subtotal: subtotal / 100 };
+  // Offers: the best live offer per line (auto offers + the coupon code the customer entered).
+  const listSubtotal = subtotal / 100;
+  let discounts = 0;
+  const octx = { now: ctx.now ?? Date.now(), code: input?.coupon, subtotal: listSubtotal, firstOrder: ctx.firstOrder };
+  for (const l of lines) {
+    const tierKey = l.product_id === 'aged' ? l.tier : l.tier;
+    const best = bestOffer(offers, l.product_id, tierKey, l.pack_price, l.pack_qty, octx);
+    if (!best) continue;
+    const o = best.offer;
+    l.list_pack_price = l.pack_price;
+    l.pack_price = Math.round((l.pack_price - best.off) * 100) / 100;
+    l.discount = Math.round(l.packs * best.off * 100) / 100;
+    l.bonus_units = l.packs * best.bonus;
+    l.units += l.bonus_units;
+    l.unit_price = Math.round((l.pack_price / (l.pack_qty + best.bonus)) * 100) / 100;
+    l.subtotal = Math.round(l.packs * l.pack_price * 100) / 100;
+    l.offer = { id: o.id, name: o.name, label: o.label, type: o.type, value: o.value, code: o.code || '' };
+    discounts += l.discount;
+  }
+  return { lines, customer: { name, agency, phone, email, states }, subtotal: listSubtotal, discounts: Math.round(discounts * 100) / 100 };
 }
 
 export function orderEmailText(o, payLabel = '', mode = '', forCustomer = false) {
@@ -418,6 +483,7 @@ export function orderEmailText(o, payLabel = '', mode = '', forCustomer = false)
     t += `  ${i + 1}. ${l.product} [${l.campaign}] - ${l.tier_name}\n`
       + `     ${l.packs} x ${l.pack_qty} ${l.unit_label} = ${l.units} ${l.unit_label} @ $${Number(l.unit_price).toFixed(2)} each\n`
       + `     Subtotal: $${fmtMoney(l.subtotal)}\n`;
+    if (l.offer) t += `     Offer: ${l.offer.label}${l.discount ? ` (saved $${fmtMoney(l.discount)})` : ''}${l.bonus_units ? ` (+${l.bonus_units} bonus ${l.unit_label} included above)` : ''}${l.offer.code ? ` [code ${l.offer.code}]` : ''}\n`;
     for (const r of l.meta || []) t += `       * ${r[0]}: ${r[1]}\n`;
     for (const r of l.config) t += `       - ${r.label}: ${r.display}\n`;
     t += '\n';
@@ -485,7 +551,7 @@ export async function createStripeSession(env, record) {
     line_items: record.items.map((l) => ({
       quantity: l.packs,
       price_data: { currency: CURRENCY, unit_amount: Math.round(l.pack_price * 100),
-        product_data: { name: `${l.product} - ${l.tier_name}`, description: `${l.pack_qty} ${l.unit_label}` } },
+        product_data: { name: `${l.product} - ${l.tier_name}${l.offer ? ` (${l.offer.label})` : ''}`, description: `${l.pack_qty + (l.bonus_units ? l.bonus_units / l.packs : 0)} ${l.unit_label}` } },
     })),
   };
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
@@ -518,3 +584,171 @@ export async function verifyStripeSignature(payload, header, secret, tolerance =
   return v1.some((s) => timingSafeEqual(expected, s));
 }
 export { hmacHex };
+
+/* ------------------------------------------------------------------ order pipeline + appointments */
+
+/** Order pipeline: pending (new, waiting for payment) -> active (payment received, work started) -> delivered. */
+export const ORDER_STAGES = ['pending', 'active', 'delivered', 'cancelled'];
+const LEGACY_STAGE = { new: 'pending', processing: 'active', fulfilled: 'delivered' };
+export function orderStage(o) {
+  const s = String(o?.order_status || 'pending');
+  return LEGACY_STAGE[s] || (ORDER_STAGES.includes(s) ? s : 'pending');
+}
+/** Move an order to a stage and record when it happened. Confirm (-> active) also records the payment as received. */
+export function setOrderStage(o, stage, by = 'admin', now = new Date().toISOString()) {
+  if (!ORDER_STAGES.includes(stage)) return false;
+  const from = orderStage(o);
+  if (from === stage) return false;
+  o.order_status = stage;
+  o.history = Array.isArray(o.history) ? o.history : [{ status: 'pending', at: o.created, by: 'website' }];
+  o.history.push({ status: stage, at: now, by });
+  if (stage === 'active') {
+    o.confirmed_at = now;
+    if (o.payment_status !== 'paid') { o.payment_status = 'paid'; o.paid_at = now; o.marked_paid_by = by; }
+  }
+  if (stage === 'delivered') o.delivered_at = now;
+  if (stage === 'cancelled') o.cancelled_at = now;
+  return true;
+}
+
+export const APPT_STAGES = ['new', 'contacted', 'closed'];
+export const APPT_RE = /^\d{4}-\d\d-\d\dT[\d:.]+Z-[A-Z0-9]{6}$/;
+export async function saveAppt(env, a) {
+  if (!env.STORE || !APPT_RE.test(a.id)) return false;
+  await env.STORE.put(`appt:${a.id}`, JSON.stringify(a));
+  return true;
+}
+/** Appointment requests: "appt:<id>" records, plus older leads that only exist in the "log:lead:<id>" backup. */
+export async function listAppts(env) {
+  if (!env.STORE) return [];
+  const keysOf = async (prefix) => {
+    const out = []; let cursor;
+    do { const r = await env.STORE.list({ prefix, cursor }); out.push(...r.keys.map((k) => k.name)); cursor = r.list_complete ? undefined : r.cursor; } while (cursor && out.length < 2000);
+    return out;
+  };
+  const byId = new Map();
+  for (const k of await keysOf('appt:')) {
+    try { const a = JSON.parse((await env.STORE.get(k)) || 'null'); if (a) byId.set(a.id, a); } catch { /* skip */ }
+  }
+  for (const k of await keysOf('log:lead:')) {
+    const id = k.slice(9);
+    if (byId.has(id)) continue;
+    try { const e = JSON.parse((await env.STORE.get(k)) || 'null'); if (e) byId.set(id, { id, created: e.time, status: 'new', ...e.data }); } catch { /* skip */ }
+  }
+  return [...byId.values()].sort((a, b) => String(b.created).localeCompare(String(a.created)));
+}
+export async function loadAppt(env, id) {
+  if (!env.STORE || !APPT_RE.test(String(id))) return null;
+  try {
+    const a = JSON.parse((await env.STORE.get(`appt:${id}`)) || 'null');
+    if (a) return a;
+    const e = JSON.parse((await env.STORE.get(`log:lead:${id}`)) || 'null');
+    return e ? { id, created: e.time, status: 'new', ...e.data } : null;
+  } catch { return null; }
+}
+
+/* ------------------------------------------------------------------ admin password (PBKDF2-SHA256) */
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const fromHex = (s) => new Uint8Array(String(s).match(/../g).map((x) => parseInt(x, 16)));
+/** Stored format: pbkdf2$<iterations>$<salt hex>$<hash hex>. Cloudflare Workers allow at most 100000 iterations. */
+export async function hashPassword(password, saltHex = toHex(crypto.getRandomValues(new Uint8Array(16))), iterations = 100000) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: fromHex(saltHex), iterations }, key, 256);
+  return `pbkdf2$${iterations}$${saltHex}$${toHex(bits)}`;
+}
+export async function verifyPassword(password, stored) {
+  const m = /^pbkdf2\$(\d{1,6})\$([a-f0-9]{32})\$([a-f0-9]{64})$/.exec(String(stored || ''));
+  if (!m || !password) return false;
+  return timingSafeEqual(await hashPassword(password, m[2], Number(m[1])), String(stored));
+}
+
+/* ------------------------------------------------------------------ offers (sales, bonuses, coupon codes) */
+/*
+ * KV key "offers" = array of:
+ *  { id, name, label, type: 'percent'|'flat'|'bonus', value, scope: [] | ['fe-leads', 'fe-leads:starter', 'aged', ...],
+ *    code: '' (automatic) | 'CODE', starts: ISO|'', ends: ISO|'', first_order, min_subtotal, show_bar, enabled, created }
+ * percent = % off each package, flat = $ off each package, bonus = % extra units free in each package.
+ * One offer per cart line: the one worth the most. Never more than 90% off a package.
+ */
+export const OFFER_TYPES = ['percent', 'flat', 'bonus'];
+export async function loadOffers(env) {
+  try { const a = env?.STORE ? JSON.parse((await env.STORE.get('offers')) || '[]') : []; return Array.isArray(a) ? a : []; } catch { return []; }
+}
+export async function saveOffers(env, list) { await env.STORE.put('offers', JSON.stringify(list.slice(0, 100))); }
+
+export function offerState(o, now = Date.now()) {
+  if (!o.enabled) return 'off';
+  if (o.starts && now < Date.parse(o.starts)) return 'scheduled';
+  if (o.ends && now >= Date.parse(o.ends)) return 'ended';
+  return 'live';
+}
+export function offerInScope(o, pid, tier) {
+  const sc = Array.isArray(o.scope) ? o.scope : [];
+  if (!sc.length) return pid !== 'aged';
+  return sc.includes(pid) || sc.includes(`${pid}:${tier}`);
+}
+/** Value of an offer on one package: {off (USD per package), bonus (extra units per package), worth (USD)}. */
+export function offerValue(o, packPrice, packQty) {
+  const v = Number(o.value) || 0;
+  if (o.type === 'bonus') {
+    const bonus = Math.floor((packQty * v) / 100);
+    return { off: 0, bonus, worth: bonus * (packPrice / packQty) };
+  }
+  let off = o.type === 'percent' ? (packPrice * v) / 100 : v;
+  off = Math.min(Math.round(off * 100) / 100, Math.floor(packPrice * 90) / 100);
+  return { off: Math.max(0, off), bonus: 0, worth: Math.max(0, off) };
+}
+/** Pick the best usable offer for a line. ctx = {now, code, subtotal, firstOrder}. */
+export function bestOffer(offers, pid, tier, packPrice, packQty, ctx = {}) {
+  const code = String(ctx.code || '').trim().toUpperCase();
+  let best = null;
+  for (const o of offers || []) {
+    if (offerState(o, ctx.now) !== 'live' || !offerInScope(o, pid, tier)) continue;
+    if (o.code && o.code.toUpperCase() !== code) continue;
+    if (o.first_order && ctx.firstOrder === false) continue;
+    if (Number(o.min_subtotal) > 0 && Number(ctx.subtotal || 0) < Number(o.min_subtotal)) continue;
+    const val = offerValue(o, packPrice, packQty);
+    if (val.worth <= 0) continue;
+    if (!best || val.worth > best.worth) best = { ...val, offer: o };
+  }
+  return best;
+}
+/** What the website may know about an offer (coupon codes are never listed). */
+export function offerPublic(o) {
+  return { id: o.id, name: o.name, label: o.label || o.name, type: o.type, value: Number(o.value), scope: o.scope || [], ends: o.ends || '',
+    first_order: !!o.first_order, min_subtotal: Number(o.min_subtotal) || 0, show_bar: !!o.show_bar, code: !!o.code };
+}
+/** Read the admin offer form. Returns {offer} or {error}. Times arrive as datetime-local + the browser's offset in minutes. */
+export function offerFromForm(f, now = new Date()) {
+  const name = clean(f.name, 80), label = clean(f.label, 40);
+  const type = OFFER_TYPES.includes(f.type) ? f.type : '';
+  const value = Number(String(f.value ?? '').replace(/[$,%\s]/g, ''));
+  if (!name) return { error: 'Give the offer a name.' };
+  if (!type) return { error: 'Choose the offer type.' };
+  if (!Number.isFinite(value) || value <= 0) return { error: 'Enter a discount or bonus value above 0.' };
+  if (type === 'percent' && value > 90) return { error: 'Percent off can be at most 90%.' };
+  if (type === 'bonus' && value > 200) return { error: 'Bonus can be at most 200% extra.' };
+  if (type === 'flat' && value > 100000) return { error: 'Flat discount is too large.' };
+  const code = String(f.code ?? '').trim().toUpperCase();
+  if (code && !/^[A-Z0-9_-]{3,24}$/.test(code)) return { error: 'Coupon code: 3 to 24 letters, numbers, - or _.' };
+  const tzo = Math.max(-840, Math.min(840, parseInt(f.tzo, 10) || 0));
+  const when = (v) => {
+    v = String(v ?? '').trim();
+    if (!v) return '';
+    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)) return null;
+    const t = Date.parse(`${v}:00Z`) + tzo * 60000;
+    return Number.isFinite(t) ? new Date(t).toISOString() : null;
+  };
+  const starts = when(f.starts), ends = when(f.ends);
+  if (starts === null || ends === null) return { error: 'Check the start and end dates.' };
+  if (starts && ends && Date.parse(ends) <= Date.parse(starts)) return { error: 'The end must be after the start.' };
+  const valid = new Set([...Object.keys(CATALOG).filter((k) => !CATALOG[k].quote), 'aged']);
+  const scope = [...valid].filter((k) => f[`scope_${k}`]);
+  const min = Number(String(f.min_subtotal ?? '').replace(/[$,\s]/g, '')) || 0;
+  return { offer: {
+    id: /^[a-z0-9]{6,12}$/.test(String(f.id || '')) ? String(f.id) : randomId(8).toLowerCase(),
+    name, label: label || name, type, value: Math.round(value * 100) / 100, scope, code, starts, ends,
+    first_order: !!f.first_order, min_subtotal: Math.max(0, Math.round(min * 100) / 100), show_bar: !!f.show_bar,
+    enabled: !!f.enabled, created: now.toISOString(),
+  } };
+}

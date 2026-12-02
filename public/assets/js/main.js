@@ -117,9 +117,32 @@
     if (!catP) catP = fetch('/api/packages', { headers: { 'Accept': 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error('x'); return r.json(); })
       .catch(function () { return fetch('/assets/data/catalog.json').then(function (r) { return r.json(); }); })
-      .then(function (d) { var m = {}; (d.products || []).forEach(function (p) { m[p.id] = p; }); m.__aged = d.aged || null; return m; });
+      .then(function (d) { var m = {}; (d.products || []).forEach(function (p) { m[p.id] = p; }); m.__aged = d.aged || null; m.__offers = d.offers || []; return m; });
     return catP;
   }
+  /* ---------- offers: same rules as the server (functions/_lib/core.js); the server re-checks every order ---------- */
+  var OFF = {
+    live: function (o) { return !o.ends || Date.now() < Date.parse(o.ends); },
+    scope: function (o, pid, tier) { var sc = o.scope || []; if (!sc.length) return pid !== 'aged'; return sc.indexOf(pid) > -1 || sc.indexOf(pid + ':' + tier) > -1; },
+    value: function (o, price, qty) {
+      var v = Number(o.value) || 0;
+      if (o.type === 'bonus') { var b = Math.floor(qty * v / 100); return { off: 0, bonus: b, worth: b * price / qty }; }
+      var off = o.type === 'percent' ? price * v / 100 : v; off = Math.min(Math.round(off * 100) / 100, Math.floor(price * 90) / 100);
+      return { off: Math.max(0, off), bonus: 0, worth: Math.max(0, off) };
+    },
+    best: function (list, pid, tier, price, qty, sub) {
+      var b = null;
+      (list || []).forEach(function (o) {
+        if (!o || !OFF.live(o) || !OFF.scope(o, pid, tier)) return;
+        if (o.min_subtotal && sub < o.min_subtotal) return;
+        var v = OFF.value(o, price, qty); if (v.worth <= 0) return;
+        if (!b || v.worth > b.worth) { v.o = o; b = v; }
+      });
+      return b;
+    },
+    text: function (o) { return o.type === 'percent' ? o.value + '% off' : o.type === 'flat' ? '$' + Number(o.value).toLocaleString('en-US') + ' off' : '+' + o.value + '% bonus'; }
+  };
+  window.CNXOFF = OFF;
   var money0 = function (n) { return '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
 
   /* ---------- thank-you overlay ---------- */
@@ -200,10 +223,23 @@
           (d.products || []).forEach(function (p) {
             var lows = [];
             Object.keys(p.tiers || {}).forEach(function (k) {
-              var t = p.tiers[k], id = p.id + ':' + k, u = Math.round(t.total / t.qty * 100) / 100; lows.push(u);
-              var a = $('[data-tot="' + id + '"]'); if (a) a.textContent = money(t.total);
+              var t = p.tiers[k], id = p.id + ':' + k, total = t.total, qty = t.qty;
+              var best = OFF.best(d.offers, p.id, k, t.total, t.qty, t.total);
+              if (best) { total = Math.round((t.total - best.off) * 100) / 100; qty = t.qty + best.bonus; }
+              var u = Math.round(total / qty * 100) / 100; lows.push(u);
+              var a = $('[data-tot="' + id + '"]'); if (a) a.textContent = money(total);
               var b = $('[data-unit="' + id + '"]'); if (b) b.textContent = money(u);
               var c = $('[data-qty="' + id + '"]'); if (c) c.textContent = t.qty;
+              var card = a && a.closest('.tcard');
+              if (card && best) {
+                card.classList.add('has-offer');
+                var tag = el('span', 'tc-offer'); tag.appendChild(el('i', null, best.o.label || OFF.text(best.o))); card.insertBefore(tag, card.firstChild);
+                if (best.off) { var was = el('s', 'tc-was', money(t.total)); was.setAttribute('aria-label', 'Was ' + money(t.total)); a.parentNode.insertBefore(was, a); }
+                var save = el('div', 'tc-save', best.off ? 'You save ' + money(best.off) + ' (' + Math.round(best.off / t.total * 100) + '%)' : '+' + best.bonus + ' bonus ' + (p.label || 'units') + ' free');
+                if (best.o.ends) save.appendChild(el('small', null, ' · ends ' + new Date(best.o.ends).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })));
+                if (best.o.first_order) save.appendChild(el('small', null, ' · first order'));
+                var ub = b && b.closest('.tc-unit'); (ub || a).parentNode.insertBefore(save, (ub || a).nextSibling);
+              }
             });
             var f = $('[data-from="' + p.id + '"]'); if (f && lows.length) f.textContent = money(Math.min.apply(null, lows));
           });
@@ -484,14 +520,27 @@
         if (!dd || !it.b) return null;
         var qty = Math.ceil(it.b * 100 / dd.cents); if (dd.max !== null && dd.max < qty) return null;
         var tot = Math.round(qty * dd.cents) / 100;
-        return { lid: it.lid, id: it.id, pid: 'aged', q: it.q, name: sv.name + ' Aged Leads', tier: ag.label + ', ' + cap(parts[3]), packQty: qty, label: 'leads', unit: tot, budget: it.b,
+        return { lid: it.lid, id: it.id, pid: 'aged', tk: parts[2] + ':' + parts[3], q: it.q, name: sv.name + ' Aged Leads', tier: ag.label + ', ' + cap(parts[3]), packQty: qty, label: 'leads', unit: tot, budget: it.b,
           short: qty + ' leads \u00b7 ' + money0(dd.cents / 100) + ' per lead',
           meta: [['Lead age', ag.label], ['Distribution', cap(parts[3])], ['Selected budget', money0(it.b)]] };
       }
       var p = cat[parts[0]], t = p && p.tiers && p.tiers[parts[1]];
-      return t ? { lid: it.lid, id: it.id, pid: parts[0], q: it.q, name: p.name, tier: t.name, packQty: t.qty, label: p.label || (p.unit + 's'), unit: t.total, short: t.qty + ' ' + (p.label || (p.unit + 's')) + ' per package' } : null;
+      return t ? { lid: it.lid, id: it.id, pid: parts[0], tk: parts[1], q: it.q, name: p.name, tier: t.name, packQty: t.qty, label: p.label || (p.unit + 's'), unit: t.total, short: t.qty + ' ' + (p.label || (p.unit + 's')) + ' per package' } : null;
     }
-    function lines() { return load().map(line).filter(Boolean); }
+    var coupon = null; try { coupon = JSON.parse(localStorage.getItem('cnx_coupon') || 'null'); } catch (e) { coupon = null; }
+    function lines() {
+      var ls = load().map(line).filter(Boolean);
+      var sub = ls.reduce(function (n, l) { return n + l.q * l.unit; }, 0);
+      var list = ((cat && cat.__offers) || []).concat(coupon ? [coupon] : []);
+      ls.forEach(function (l) {
+        l.list = l.unit; l.bonus = 0;
+        var b = OFF.best(list, l.pid, l.tk, l.unit, l.packQty, sub);
+        if (b) { l.unit = Math.round((l.unit - b.off) * 100) / 100; l.bonus = b.bonus; l.offer = b.o; }
+      });
+      return ls;
+    }
+    function listSum(ls) { return ls.reduce(function (n, l) { return n + l.q * l.list; }, 0); }
+    function setCoupon(o) { coupon = o || null; try { if (o) localStorage.setItem('cnx_coupon', JSON.stringify(o)); else localStorage.removeItem('cnx_coupon'); } catch (e) { /* ignore */ } render(); }
     function sum(ls) { return ls.reduce(function (n, l) { return n + l.q * l.unit; }, 0); }
     function add(id) { var a = load(), f = a.filter(function (x) { return x.id === id; })[0]; if (f) f.q = Math.min(20, f.q + 1); else a.push({ lid: lid(), id: id, q: 1 }); save(a); }
     function addAged(id, b) { var a = load(), f = a.filter(function (x) { return x.id === id && x.b === b; })[0]; if (f) f.q = Math.min(20, f.q + 1); else a.push({ lid: lid(), id: id, q: 1, b: b }); save(a); }
@@ -531,6 +580,7 @@
     function itemRow(l) {
       var li = el('li', 'ci'), body = el('div', 'ci-b');
       body.appendChild(el('b', null, l.name + ' - ' + l.tier)); body.appendChild(el('small', null, l.packQty + ' ' + l.label + ' per package · ' + money0(l.unit)));
+      if (l.offer) { var of = el('span', 'ci-offer', (l.offer.label || OFF.text(l.offer)) + (l.list !== l.unit ? ' · was ' + money0(l.list) : '') + (l.bonus ? ' · +' + l.bonus + ' bonus ' + l.label : '')); body.appendChild(of); }
       var side = el('div', 'ci-s'); side.appendChild(stepper(l)); side.appendChild(el('strong', null, money0(l.unit * l.q)));
       var rm = el('button', 'ci-x', 'Remove'); rm.type = 'button'; rm.addEventListener('click', function () { setQ(l.lid, 0); }); side.appendChild(rm);
       li.appendChild(body); li.appendChild(side); return li;
@@ -554,13 +604,39 @@
       });
     });
 
-    var ready = getCatalog().then(function (m) { cat = m; aged = m.__aged || null; render(); return m; }).catch(function () { render(); return {}; });
+    var ready = getCatalog().then(function (m) { cat = m; aged = m.__aged || null; render(); saleBar(m.__offers || []); return m; }).catch(function () { render(); return {}; });
+
+    function saleBar(list) {
+      var o = list.filter(function (x) { return x.show_bar && OFF.live(x); }).sort(function (a, b) { return (a.ends ? Date.parse(a.ends) : 9e15) - (b.ends ? Date.parse(b.ends) : 9e15); })[0];
+      if (!o) return;
+      try { if (sessionStorage.getItem('cnx_bar_x') === o.id) return; } catch (e) { /* ignore */ }
+      var bar = el('div', 'sale-bar'); bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Current offer');
+      var inner = el('div', 'sb-in');
+      inner.appendChild(el('span', 'sb-tag', o.label || 'Offer'));
+      var scope = (o.scope && o.scope.length) ? 'selected packages' : 'all packages';
+      inner.appendChild(el('span', 'sb-txt', o.name + ': ' + (o.type === 'bonus' ? o.value + '% bonus ' + 'leads on ' + scope : OFF.text(o) + ' ' + scope) + (o.first_order ? ' (first order)' : '') + (o.min_subtotal ? ' on orders over ' + money0(o.min_subtotal) : '')));
+      var cd = null;
+      if (o.ends) { cd = el('span', 'sb-cd'); inner.appendChild(cd); }
+      var go2 = el('a', 'sb-go', 'View packages'); go2.href = '/packages'; inner.appendChild(go2);
+      var x = el('button', 'sb-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Hide offer');
+      bar.appendChild(inner); bar.appendChild(x);
+      document.body.insertBefore(bar, document.body.firstChild); document.body.classList.add('has-sale'); document.body.style.setProperty('--sbh', bar.offsetHeight + 'px');
+      function close() { bar.remove(); document.body.classList.remove('has-sale'); if (timer) clearInterval(timer); }
+      x.addEventListener('click', function () { try { sessionStorage.setItem('cnx_bar_x', o.id); } catch (e) { /* ignore */ } close(); });
+      var timer = null;
+      function tick() {
+        var ms = Date.parse(o.ends) - Date.now(); if (ms <= 0) { close(); return; }
+        var s2 = Math.floor(ms / 1000), d2 = Math.floor(s2 / 86400), h2 = Math.floor(s2 % 86400 / 3600), m2 = Math.floor(s2 % 3600 / 60), ss = s2 % 60, pad = function (n) { return (n < 10 ? '0' : '') + n; };
+        cd.textContent = ''; cd.appendChild(document.createTextNode('Ends in ')); cd.appendChild(el('b', null, (d2 ? d2 + 'd ' : '') + pad(h2) + ':' + pad(m2) + ':' + pad(ss)));
+      }
+      if (cd) { tick(); timer = setInterval(tick, 1000); }
+    }
     window.addEventListener('storage', function (e) { if (e.key === KEY) render(); });
     render();
 
     /* small API for the checkout page (checkout.js) */
     window.CNX = {
-      ready: ready, lines: lines, addAged: addAged, agedCfg: function () { return aged; }, total: function () { return sum(lines()); }, clear: clear, setQ: setQ, addLine: addLine, money: money0,
+      ready: ready, lines: lines, listTotal: function () { return listSum(lines()); }, setCoupon: setCoupon, coupon: function () { return coupon; }, addAged: addAged, agedCfg: function () { return aged; }, total: function () { return sum(lines()); }, clear: clear, setQ: setQ, addLine: addLine, money: money0,
       onChange: function (f) { listeners.push(f); }, email: EMAIL, postJSON: postJSON, reduce: reduce
     };
   })();

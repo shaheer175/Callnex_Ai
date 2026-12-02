@@ -1,5 +1,5 @@
 /*
- * POST /api/stripe-webhook - the ONLY automatic way an order becomes PAID.
+ * POST /api/stripe-webhook - the ONLY automatic way an order becomes PAID (it stays Pending until the admin confirms it).
  * Stripe > Developers > Webhooks > endpoint https://callnexai.com/api/stripe-webhook
  * Events: checkout.session.completed (and checkout.session.async_payment_succeeded).
  * Secret: STRIPE_WEBHOOK_SECRET (whsec_...). Signature tolerance 600 s.
@@ -24,7 +24,7 @@ export async function onRequestPost({ request, env }) {
     const o = await loadOrder(env, id);
     if (o && obj.payment_status === 'paid' && o.payment_status !== 'paid') {
       o.payment_status = 'paid';
-      if (o.order_status === 'new') o.order_status = 'processing';
+      // Stays Pending: the admin confirms the order (Pending -> Active) in /admin.
       o.paid_at = new Date().toISOString();
       o.stripe_amount = Number(obj.amount_total || 0) / 100;
       await saveOrder(env, o);

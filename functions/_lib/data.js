@@ -12,7 +12,7 @@
 
 export const SITE_URL = 'https://callnexai.com';
 export const FROM_EMAIL = 'info@callnexai.com';
-export const TEAM_EMAILS = ['Shaheerkhalid526@gmail.com', 'Rohail331@gmail.com', 'info@callnexai.com'];
+export const TEAM_EMAILS = ['shaheerkhalid526@gmail.com', 'rohail331@gmail.com', 'info@callnexai.com'];
 export const CURRENCY = 'usd';
 
 const tiers = (a, b, c) => ({

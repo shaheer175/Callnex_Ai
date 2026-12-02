@@ -1,11 +1,11 @@
 /*
  * POST /api/order - checkout.
- *  - Re-prices every line from functions/_lib/data.js (browser prices are never trusted).
+ *  - Re-prices every line from the server catalog: data.js defaults + admin prices in KV "pricing" (browser prices are never trusted).
  *  - Validates the customer and every line's own configuration (FORMS).
  *  - Saves the order to KV, emails the team + customer, optionally creates a Stripe Checkout session.
  *  - An order becomes PAID only through /api/stripe-webhook or an admin change.
  */
-import { json, readBody, sameOrigin, rateLimit, clean, buildOrder, agedCfg, newOrderId, saveOrder, logEvent, logError,
+import { json, readBody, sameOrigin, rateLimit, clean, buildOrder, agedCfg, catalogCfg, loadOffers, listOrders, newOrderId, saveOrder, logEvent, logError,
   orderEmailText, notifyTeam, sendMail, createStripeSession, fmtMoney, fromEmail } from '../_lib/core.js';
 
 export async function onRequestPost({ request, env }) {
@@ -16,17 +16,26 @@ export async function onRequestPost({ request, env }) {
   if (clean(input.website) !== '') return json({ ok: true, order: 'CNX-0', mode: 'invoice' });
   if (!(await rateLimit(env, request, 'order', 8))) return json({ ok: false, error: 'Too many requests. Please wait a minute and try again.' }, 429);
 
-  const built = buildOrder(input, await agedCfg(env));
+  const offers = await loadOffers(env);
+  // First-order offers: only when this email has no earlier order.
+  let firstOrder;
+  if (offers.some((o) => o.first_order && o.enabled)) {
+    const email = String(input?.customer?.email ?? '').trim().toLowerCase();
+    firstOrder = !(await listOrders(env)).some((o) => String(o.customer?.email || '').toLowerCase() === email);
+  }
+  const built = buildOrder(input, await agedCfg(env), await catalogCfg(env), offers, { firstOrder });
   if (built.status) return json(built.body, built.status);
 
   const method = input.method === 'card' ? 'card' : 'invoice';
   const order = newOrderId();
-  const discounts = 0;
+  const discounts = built.discounts || 0;
   const record = {
-    order, created: new Date().toISOString(), order_status: 'new', payment_status: 'unpaid',
+    order, created: new Date().toISOString(), order_status: 'pending', payment_status: 'unpaid',
     payment_method: method, payment_mode: 'invoice', stripe_session: '',
-    customer: built.customer, items: built.lines, subtotal: built.subtotal, discounts, total: built.subtotal - discounts,
+    customer: built.customer, items: built.lines, subtotal: built.subtotal, discounts, total: Math.round((built.subtotal - discounts) * 100) / 100,
   };
+
+  record.history = [{ status: 'pending', at: record.created, by: 'website' }];
 
   let redirect = '';
   if (method === 'card' && env.STRIPE_SECRET_KEY) {
@@ -43,7 +52,7 @@ export async function onRequestPost({ request, env }) {
   await logEvent(env, 'order', { order, name: record.customer.name, email: record.customer.email, total: record.total }).catch(() => {});
 
   const sent = await notifyTeam(env, `New CallNexAI order ${order} - $${fmtMoney(record.total)}`, orderEmailText(record, payLabel, mode), record.customer.email);
-  if (!sent.ok) await logError(env, `order ${order}: ${sent.why}`);
+  if (sent.why) await logError(env, `order ${order}: ${sent.why}`);
   if (!sent.ok && !saved) return json({ ok: false, error: `We could not record your order. Please email ${fromEmail(env)}.` }, 500);
 
   const conf = `Hi ${record.customer.name},\n\nThank you for your order with CallNexAI.\n\n${orderEmailText(record, payLabel, mode, true)}`

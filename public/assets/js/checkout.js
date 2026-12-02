@@ -292,11 +292,16 @@
       var e2 = el('button', 'lnk', 'Edit'); e2.type = 'button'; e2.addEventListener('click', function () { state.open[l.lid] = true; go(2); setTimeout(function () { var cd = $('[data-lid="' + l.lid + '"]'); if (cd) cd.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); }, 50); });
       hh.appendChild(e2); c.appendChild(hh);
       var unit = l.unit / l.packQty;
-      c.appendChild(kv([['Campaign type', campaign(l.pid)], ['Pricing tier', l.tier], ['Quantity', l.q + ' × ' + l.packQty + ' ' + l.label + ' = ' + (l.q * l.packQty) + ' ' + l.label],
-        ['Unit price', C.money(unit) + ' per ' + l.label.replace(/s$/, '')], ['Subtotal', C.money(l.q * l.unit)]]));
+      var rv = [['Campaign type', campaign(l.pid)], ['Pricing tier', l.tier], ['Quantity', l.q + ' × ' + l.packQty + ' ' + l.label + ' = ' + (l.q * l.packQty) + ' ' + l.label],
+        ['Unit price', C.money(unit) + ' per ' + l.label.replace(/s$/, '')]];
+      if (l.offer) rv.push(['Offer', (l.offer.label || '') + (l.list !== l.unit ? ' · save ' + C.money(l.q * (l.list - l.unit)) : '') + (l.bonus ? ' · +' + (l.q * l.bonus) + ' bonus ' + l.label + ' free' : '')]);
+      rv.push(['Subtotal', C.money(l.q * l.unit)]);
+      c.appendChild(kv(rv));
       var rows = cfgRows(l); if (rows.length) { c.appendChild(el('h4', null, l.meta ? 'Plan & configuration' : 'Configuration')); c.appendChild(kv(rows)); }
       box.appendChild(c);
     });
+    var disc = C.listTotal() - C.total();
+    if (disc > 0.004) { var dl = el('div', 'rv-total rv-disc'); dl.appendChild(el('span', null, 'Offer savings')); dl.appendChild(el('b', null, '−' + C.money(disc))); box.appendChild(dl); }
     var t = el('div', 'rv-total'); t.appendChild(el('span', null, 'Order total (USD)')); t.appendChild(el('b', null, C.money(C.total()))); box.appendChild(t);
   }
 
@@ -304,10 +309,17 @@
   function renderSummary() {
     var ul = $('#coItems'); ul.textContent = '';
     C.lines().forEach(function (l) {
-      var li = el('li', 'cs'); var a = el('div'); a.appendChild(el('b', null, l.name + ' - ' + l.tier)); a.appendChild(el('small', null, l.q + ' × ' + l.packQty + ' ' + l.label));
-      li.appendChild(a); li.appendChild(el('strong', null, C.money(l.q * l.unit))); ul.appendChild(li);
+      var li = el('li', 'cs'); var a = el('div'); a.appendChild(el('b', null, l.name + ' - ' + l.tier)); a.appendChild(el('small', null, l.q + ' × ' + l.packQty + ' ' + l.label + (l.bonus ? ' + ' + (l.q * l.bonus) + ' bonus' : '')));
+      if (l.offer) a.appendChild(el('span', 'cs-offer', l.offer.label || 'Offer'));
+      li.appendChild(a);
+      var pr = el('div', 'cs-p'); if (l.list !== l.unit) pr.appendChild(el('s', null, C.money(l.q * l.list))); pr.appendChild(el('strong', null, C.money(l.q * l.unit))); li.appendChild(pr); ul.appendChild(li);
     });
-    $('#coSub').textContent = C.money(C.total()); $('#coTot').textContent = C.money(C.total());
+    var disc = C.listTotal() - C.total();
+    $('#coSub').textContent = C.money(C.listTotal()); $('#coTot').textContent = C.money(C.total());
+    var dr = $('#coDiscRow'); if (dr) { dr.hidden = !(disc > 0.004); $('#coDisc').textContent = '−' + C.money(disc); }
+    var cp = C.coupon(), cs = $('#coCouponState');
+    if (cs) { cs.textContent = cp ? 'Code ' + cp.code_text + ' applied: ' + (cp.label || cp.name) + '.' : ''; cs.className = 'co-cpn-st' + (cp ? ' ok' : ''); $('#coCouponX').hidden = !cp; }
+    var fo = C.lines().some(function (l) { return l.offer && l.offer.first_order; }), fn = $('#coFirstNote'); if (fn) fn.hidden = !fo;
   }
 
   /* ------------------------------------------------------------ navigation */
@@ -346,7 +358,7 @@
     return {
       customer: { name: cu.name.trim(), agency: cu.agency.trim(), phone: phoneUS(cu.phone) || cu.phone, email: cu.email.trim(), states: cu.states },
       items: C.lines().map(function (l) { var vals = valsOf(l), cfg = {}; fieldsFor(l.pid).forEach(function (f) { if (visible(f, vals) && !isEmpty(f, vals[f.key])) cfg[f.key] = vals[f.key]; }); var o = { lid: l.lid, id: l.id, q: l.q, config: cfg }; if (l.budget) o.b = l.budget; return o; }),
-      method: state.method, website: form.website.value
+      method: state.method, website: form.website.value, coupon: (C.coupon() && C.coupon().code_text) || ''
     };
   }
   function setBusy(on) { var b = $('#coSubmit'); b.disabled = on; b.classList.toggle('busy', on); $('.submit-label', b).textContent = on ? 'Placing order...' : ''; if (!on) methodLbl(); }
@@ -421,6 +433,18 @@
     }
     if (q.get('cancelled')) say('Payment was cancelled. Your cart and details are still saved. You can try again or choose Invoice / pay later.', true);
     C.onChange(render);
+    var cf = $('#coCoupon'), ci = $('#coCouponIn'), cs2 = $('#coCouponState');
+    if (cf) {
+      cf.addEventListener('submit', function (e) {
+        e.preventDefault(); var code = ci.value.trim().toUpperCase(); if (!code) return;
+        cs2.textContent = 'Checking...'; cs2.className = 'co-cpn-st';
+        fetch('/api/packages?code=' + encodeURIComponent(code), { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+          if (d.coupon) { d.coupon.code_text = code; C.setCoupon(d.coupon); ci.value = ''; if (!C.lines().some(function (l) { return l.offer && l.offer.id === d.coupon.id; })) { cs2.textContent = 'Code ' + code + ' is valid, but it does not apply to the packages in your cart' + (d.coupon.min_subtotal ? ' or the order is under ' + C.money(d.coupon.min_subtotal) : '') + '.'; cs2.className = 'co-cpn-st bad'; } }
+          else { cs2.textContent = d.coupon_error || 'That code is not valid.'; cs2.className = 'co-cpn-st bad'; }
+        }).catch(function () { cs2.textContent = 'Could not check the code. Try again.'; cs2.className = 'co-cpn-st bad'; });
+      });
+      $('#coCouponX').addEventListener('click', function () { C.setCoupon(null); });
+    }
     if (C.lines().length) {
       var st0 = state.step; for (var i = 1; i < st0; i++) { if (stepErrors(i)) { st0 = i; break; } }
       errs = { customer: {}, items: {} }; renderSummary(); go(st0, true);
