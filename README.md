@@ -12,7 +12,7 @@ npm install
 npm run build                 # static site -> dist/
 cp .dev.vars.example .dev.vars   # local secrets (gitignored), set ADMIN_KEY
 npx wrangler pages dev dist --kv STORE      # http://localhost:8788  (pages + /api + /admin)
-npm test                      # build + 155 unit / integration / SEO tests (Vitest)
+npm test                      # build + 173 unit / integration / SEO tests (Vitest)
 node scripts/check-pages.mjs  # browser checks against the running preview (needs Playwright installed)
 ```
 
@@ -25,7 +25,7 @@ node scripts/check-pages.mjs  # browser checks against the running preview (need
 | `src/pages/*.astro` | `/`, `/medicare`, `/final-expense`, `/aca`, `/mortgage-protection`, `/iul`, `/packages`, `/aged-leads`, `/checkout`, `/about`, `/faq`, `/glossary`, `/tools/lead-cost-calculator`, `/guides`, `/guides/[slug]`, 404 |
 | `src/fragments/<page>.html` / `.json` | Page bodies (raw HTML from v10, now the source of truth) and per-page meta + JSON-LD (FAQPage, BreadcrumbList) |
 | `src/fragments/_top.html`, `_bottom.html` | Shared chrome (nav, footer, thank-you overlay, Nexa chat) used by new pages |
-| `src/content/guides.js`, `guides-more.js` | Guide content (13 guides, grouped by `topic`), FAQ (same data feeds the visible FAQ and FAQPage JSON-LD), last-reviewed dates |
+| `src/content/guides.js`, `guides-more.js`, `guides-batch2.js` | Guide content (19 guides, grouped by `topic`), FAQ (same data feeds the visible FAQ and FAQPage JSON-LD), last-reviewed dates |
 | `src/content/glossary.js`, `faq.js` | `/glossary` terms (DefinedTermSet JSON-LD) and the `/faq` hub |
 | `src/pages/tools/lead-cost-calculator.astro` | Free lead cost / ROI calculator (runs in the browser) |
 | `src/pages/llms.txt.js`, `llms-full.txt.js` | `/llms.txt` and `/llms-full.txt`, generated from the guides, FAQ and glossary at build time |

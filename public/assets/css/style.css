@@ -961,3 +961,11 @@ ul.chk,ol.chk{display:grid;align-items:stretch;cursor:auto}
 .calc-tool .help{color:var(--muted);font-size:12.5px;margin:0}
 .topic-h{font-family:var(--head);font-size:clamp(20px,3vw,26px);margin:40px 0 4px}
 .res-list{margin-top:18px}
+.toc{margin:22px 0 4px;border:1px solid var(--line);border-radius:16px;background:rgba(5,22,15,.55)}
+.toc summary{cursor:pointer;padding:14px 18px;font-weight:700;color:var(--text);list-style:none}
+.toc summary::-webkit-details-marker{display:none}
+.toc summary::after{content:"+";float:right;color:var(--mint)}
+.toc[open] summary::after{content:"\2212"}
+.toc ol{margin:0;padding:0 18px 16px 38px;display:grid;gap:6px;color:var(--mint-soft);font-size:14.5px}
+.toc a{color:var(--mint-soft);text-decoration:none}.toc a:hover{color:#fff;text-decoration:underline}
+.prose h2[id]{scroll-margin-top:110px}
