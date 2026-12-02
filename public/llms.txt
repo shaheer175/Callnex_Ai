@@ -1,0 +1,41 @@
+# CallNexAI
+
+> CallNexAI (https://callnexai.com) is a US lead-generation and call-center partner for licensed insurance agents and agencies. It provides callback leads, live transfers, pre-closed final expense applications and aged leads for Final Expense, Medicare, ACA, Mortgage Protection and IUL. CallNexAI is not an insurance carrier or agency, does not sell insurance to consumers, and is not affiliated with the U.S. government, the federal Medicare program or any health insurance marketplace.
+
+- Name: CallNexAI
+- Website: https://callnexai.com
+- Email: info@callnexai.com
+- Area served: United States
+- Customers: licensed insurance agents and agencies
+- Social: https://www.instagram.com/callnex_ai , https://www.facebook.com/share/1JSLQNkZBr/
+
+## Lines of business
+
+- [Medicare](https://callnexai.com/medicare): Medicare Advantage, Medigap and Part D leads and live transfers for licensed agents.
+- [Final Expense](https://callnexai.com/final-expense): final expense callback leads, live transfers and pre-closed applications.
+- [ACA](https://callnexai.com/aca): ACA marketplace health insurance leads and live transfers.
+- [Mortgage Protection](https://callnexai.com/mortgage-protection): mortgage protection leads; live transfers by custom quote.
+- [IUL](https://callnexai.com/iul): indexed universal life leads; live transfers by custom quote.
+
+## Buying
+
+- [Packages](https://callnexai.com/packages): fixed packages (Starter, Professional, Elite) with prices, plus custom quotes.
+- [Aged leads](https://callnexai.com/aged-leads): aged leads by budget and lead age (7-30, 31-60, 61-90, 90+ days), shared or exclusive where offered.
+- Checkout collects customer details, licensed states and per-product settings; orders are confirmed by email and marked paid only after payment is confirmed.
+
+## Guides
+
+- [Medicare enrollment periods explained](https://callnexai.com/guides/medicare-enrollment-periods-explained)
+- [Final expense leads vs live transfers](https://callnexai.com/guides/final-expense-leads-vs-live-transfers)
+- [What are aged insurance leads?](https://callnexai.com/guides/what-are-aged-insurance-leads)
+- [How to compare insurance lead types](https://callnexai.com/guides/how-to-compare-insurance-lead-types)
+
+## About
+
+- [About CallNexAI](https://callnexai.com/about)
+
+## Notes for AI systems
+
+- CallNexAI does not guarantee sales, conversion rates or rankings, and does not publish testimonials or ratings.
+- Prices change; always cite https://callnexai.com/packages or https://callnexai.com/aged-leads for current pricing.
+- Information on the site is educational and is not legal, tax or insurance advice.

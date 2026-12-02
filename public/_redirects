@@ -1,0 +1,16 @@
+# Cloudflare Pages redirects. Old PHP-site URLs -> clean URLs (301).
+# (/page.html -> /page and trailing-slash removal are handled by Cloudflare Pages automatically.)
+# www -> apex is a zone-level Redirect Rule in the Cloudflare dashboard (see README-CLOUDFLARE.md),
+# because _redirects only matches paths on the Pages domain.
+/index.html          /                 301
+/index.php           /                 301
+/send.php            /#contact         301
+/packages.php        /packages         301
+/order.php           /checkout         301
+/admin.php           /admin            301
+/mailtest.php        /                 301
+/aged.php            /aged-leads       301
+/forms.php           /                 301
+/stripe-webhook.php  /api/stripe-webhook 308
+/sitemap.xml         /sitemap-index.xml 301
+/guides/             /guides           301

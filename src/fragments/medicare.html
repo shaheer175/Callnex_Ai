@@ -1,0 +1,189 @@
+
+  <!-- Shared logo (bot emblem) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lg-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8CF0C6"/><stop offset=".45" stop-color="#10B981"/><stop offset="1" stop-color="#03654A"/></linearGradient>
+      <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lg-eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F0FFF8"/><stop offset="1" stop-color="#34D399"/></radialGradient>
+    </defs>
+    <symbol id="logo-bot" viewBox="0 0 80 80">
+      <g transform="translate(4 4)">
+        <rect x="2" y="2" width="68" height="68" rx="20" fill="url(#lg-emerald)"/>
+        <rect x="2" y="2" width="68" height="34" rx="20" fill="url(#lg-sheen)"/>
+        <line x1="36" y1="21" x2="36" y2="13" stroke="#06130E" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="36" cy="10.5" r="3.2" fill="#06130E"/>
+        <rect x="10" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="56" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="16" y="21" width="40" height="34" rx="13" fill="#06130E"/>
+        <rect x="21" y="27" width="30" height="20" rx="9" fill="#0E2A1F"/>
+        <circle cx="29.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <circle cx="42.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <path d="M32 42 Q36 44.5 40 42" fill="none" stroke="#34D399" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M59 47 Q59 58 47 58" fill="none" stroke="#06130E" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="44" cy="58" r="2.6" fill="#06130E"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div id="preloader" aria-hidden="true">
+    <div class="pre-inner">
+      <svg class="pre-logo"><use href="#logo-bot"/></svg>
+      <div class="pre-name">CALLNEX<span>AI</span></div>
+      <div class="pre-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="progress" aria-hidden="true"></div>
+
+  <!-- 3D background (Three.js) -->
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="/" aria-label="CallNexAI home">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <span class="brand-name">CALLNEX<span>AI</span></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="/#solutions">Solutions</a>
+      <div class="has-dd"><a class="dd-toggle" href="/#verticals">Verticals <span class="chev"></span></a><div class="dd"><a href="/medicare"><i>M</i><b>Medicare</b></a><a href="/final-expense"><i>FE</i><b>Final Expense</b></a><a href="/aca"><i>ACA</i><b>ACA</b></a><a href="/mortgage-protection"><i>MP</i><b>Mortgage Protection</b></a><a href="/iul"><i>IUL</i><b>IUL</b></a></div></div>
+      <a href="/#process">How it works</a>
+      <a href="/packages">Packages</a>
+      <a href="/aged-leads">Aged Leads</a>
+      <a href="#contact">Contact</a>
+      <a class="btn btn-sm nav-cta-mobile" href="#contact">Book an Appointment</a>
+    </nav>
+    <button class="cart-btn" type="button" data-cart-open aria-label="Open cart"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.4l2.1 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.4 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="cart-count" hidden>0</span></button>
+    <a class="btn btn-sm nav-cta" href="#contact" data-magnetic>Book an Appointment</a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="home" data-sec="Overview">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><a href="/#verticals">Verticals</a><i>/</i><span aria-current="page">Medicare</span></nav>
+          <p class="kicker reveal">Medicare Advantage &middot; Medigap &middot; Part D</p>
+          <h1 class="hero-title" aria-label="Medicare conversations that earn trust."><span class="w" style="--i:0" aria-hidden="true"><span>Medicare</span></span> <span class="w" style="--i:1" aria-hidden="true"><span class="grad">conversations</span></span> <span class="w" style="--i:2" aria-hidden="true"><span>that</span></span> <span class="w" style="--i:3" aria-hidden="true"><span>earn</span></span> <span class="w" style="--i:4" aria-hidden="true"><span class="grad">trust.</span></span></h1>
+          <p class="lead reveal" style="--d:.35s">People turning 65 and beneficiaries reviewing their plans have real questions and real deadlines. CallNexAI connects licensed agents with them at the moment they are ready to talk.</p>
+          <div class="hero-actions reveal" style="--d:.5s">
+            <a class="btn" href="#contact" data-magnetic>Book an Appointment <span aria-hidden="true">&rarr;</span></a>
+            <a class="btn btn-ghost" href="/packages" data-magnetic>View Packages</a>
+          </div>
+          <ul class="pills reveal" style="--d:.65s"><li>Turning 65</li><li>Annual Election Period</li><li>Medicare Advantage</li><li>Medigap</li><li>Part D</li></ul>
+        </div>
+        <button class="stage" data-stage="hero" id="heroStage" aria-label="Move your mouse, tap to spin: Interact with the 3D Medicare model"><span class="stage-hint">Move your mouse, tap to spin</span></button>
+      </div>
+      <a class="scroll-cue" href="#stats" aria-label="Scroll down"><span></span></a>
+    </section>
+    <section class="section answer" id="answer" data-sec="Quick answer"><div class="wrap"><div class="answer-box panel"><p class="kicker">Quick answer</p><h2>What are Medicare leads?</h2><p>Medicare leads are the contact details of people who asked to talk about their Medicare options, such as Medicare Advantage, Medigap or Part D. CallNexAI delivers them to licensed agents as callback leads or as live transfers, where an interested caller is connected to your agent in real time. We are not a carrier or agency.</p><div class="answer-links"><a class="btn btn-ghost btn-sm" href="/guides/medicare-enrollment-periods-explained">Medicare enrollment periods explained</a> <a class="btn btn-ghost btn-sm" href="/packages">See Medicare packages</a></div></div></div></section>
+    <section class="stats" id="stats" data-sec="By the numbers"><div class="wrap stats-grid"><div class="stat reveal tilt" style="--d:0.0s"><div class="stat-num"><span data-count="64" data-suf="M">0</span></div><div class="stat-label">Eligible Medicare beneficiaries</div><div class="stat-src">KFF &middot; 2026</div></div><div class="stat reveal tilt" style="--d:0.1s"><div class="stat-num"><span data-count="55" data-suf="%">0</span></div><div class="stat-label">Of eligible beneficiaries in Medicare Advantage</div><div class="stat-src">KFF &middot; 2026</div></div><div class="stat reveal tilt" style="--d:0.2s"><div class="stat-num"><span data-count="4.1" data-suf="M" data-dec="1">0</span></div><div class="stat-label">Americans turning 65 each year</div><div class="stat-src">Peterson-KFF &middot; 2024-27</div></div><div class="stat reveal tilt" style="--d:0.30000000000000004s"><div class="stat-num"><span data-count="7">0</span></div><div class="stat-label">Month Initial Enrollment Period</div><div class="stat-src">Medicare.gov</div></div></div></section>
+    <div class="marquee mq-v" aria-hidden="true"><div class="marquee-track"><span>Turning 65</span><i></i><span>Annual Election Period</span><i></i><span>Medicare Advantage</span><i></i><span>Medigap</span><i></i><span>Part D</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i><span>Turning 65</span><i></i><span>Annual Election Period</span><i></i><span>Medicare Advantage</span><i></i><span>Medigap</span><i></i><span>Part D</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i><span>Turning 65</span><i></i><span>Annual Election Period</span><i></i><span>Medicare Advantage</span><i></i><span>Medigap</span><i></i><span>Part D</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i></div></div>
+    <section class="section" id="why" data-sec="Why Medicare"><div class="wrap"><header class="sec-head reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="3" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Why Medicare</p><h2>A market that <span class="grad">renews itself</span> every year</h2><p class="sub scrub">Medicare is not a one-time sale. New eligibles arrive daily and existing beneficiaries can change plans every fall.</p></header><div class="insights"><article class="insight tilt reveal" style="--d:0.0s"><span class="ins-n">01</span><h3>A steady stream of new eligibles</h3><p>About 4 million Americans reach 65 every year, and each one faces a deadline-driven decision about Parts A, B, C and D. Early, helpful outreach matters.</p></article><article class="insight tilt reveal" style="--d:0.1s"><span class="ins-n">02</span><h3>Plans change every year</h3><p>Premiums, networks, drug formularies and benefits can change each January, which is why the Annual Election Period (Oct 15 &ndash; Dec 7) keeps conversations flowing.</p></article><article class="insight tilt reveal" style="--d:0.2s"><span class="ins-n">03</span><h3>Most people want guidance</h3><p>The choices &ndash; Original Medicare, Medigap, Medicare Advantage, Part D &ndash; are confusing. Calm, clear help from a licensed agent is what people are asking for.</p></article></div></div></section>
+    <section class="section" id="explain" data-sec="How Medicare works"><div class="wrap"><header class="sec-head reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="4" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">How Medicare works</p><h2>Four parts, <span class="grad">one decision</span></h2></header><p class="lead-p scrub reveal">Understanding the building blocks lets your team ask better questions and set honest expectations. This is the framework our outreach is built around.</p><div class="parts">
+  <article class="part tilt reveal"><span class="part-l">A</span><h3>Hospital</h3><p>Inpatient hospital stays, skilled nursing facility care, hospice and some home health. Most people pay no premium for Part A if they or a spouse paid Medicare taxes for enough years.</p></article>
+  <article class="part tilt reveal" style="--d:.08s"><span class="part-l">B</span><h3>Medical</h3><p>Doctor visits, outpatient care, preventive services and medical equipment. There is a monthly premium, and higher-income households may pay an income-related adjustment.</p></article>
+  <article class="part tilt reveal" style="--d:.16s"><span class="part-l">C</span><h3>Medicare Advantage</h3><p>A private-plan alternative to Original Medicare. It bundles Parts A and B, usually includes drug coverage and often adds extras such as dental, vision or hearing.</p></article>
+  <article class="part tilt reveal" style="--d:.24s"><span class="part-l">D</span><h3>Prescription drugs</h3><p>Drug coverage from private plans, with plan-specific formularies and an annual out-of-pocket cap that is indexed each year.</p></article>
+ </div>
+ <h3 class="sub-h reveal">Enrollment windows that drive the calendar</h3>
+ <div class="tl">
+  <div class="tl-i reveal"><span class="tl-d">Initial</span><h4>Initial Enrollment Period</h4><p>A 7-month window: the 3 months before, the month of and the 3 months after the 65th birthday.</p></div>
+  <div class="tl-i reveal" style="--d:.1s"><span class="tl-d">Jan 1 &ndash; Mar 31</span><h4>General Enrollment</h4><p>For people who did not sign up for Part B when first eligible. Coverage begins the month after sign-up.</p></div>
+  <div class="tl-i reveal" style="--d:.2s"><span class="tl-d">Oct 15 &ndash; Dec 7</span><h4>Annual Election Period</h4><p>Review and change Medicare Advantage and Part D plans. Changes take effect January 1.</p></div>
+  <div class="tl-i reveal" style="--d:.3s"><span class="tl-d">Jan 1 &ndash; Mar 31</span><h4>MA Open Enrollment</h4><p>People already in Medicare Advantage can switch plans or return to Original Medicare. Special enrollment periods also exist for qualifying life events.</p></div>
+ </div></div></section>
+    <section class="section" id="audience" data-sec="Who you meet"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="5" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Who you meet</p><h2>The people <span class="grad">ready to talk</span></h2></header><div class="triggers"><article class="trig tilt reveal" style="--d:0.00s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><h3>Turning 65 soon</h3><p>Prospects approaching their Initial Enrollment Period who need to understand Parts A, B, C and D before the clock runs out.</p></article><article class="trig tilt reveal" style="--d:0.08s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></span><h3>Plan reviewers</h3><p>Current beneficiaries comparing premiums, doctors and prescriptions during the Annual Election Period or after a life change.</p></article><article class="trig tilt reveal" style="--d:0.16s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 7M18 14a6.500 6.500 0 0 1 3.500 6"/></svg></span><h3>Retiring from work coverage</h3><p>People moving from employer coverage to Medicare who need to coordinate timing and avoid gaps.</p></article></div></div></section>
+    <section class="section" id="process" data-sec="How we deliver"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="6" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">How CallNexAI delivers</p><h2>From first hello to <span class="grad">real conversations</span></h2></header><ol class="steps"><li class="step reveal" style="--d:0.0s"><span class="step-n">01</span><h3>Define your market</h3><p>Tell us your licensed states, carriers and call capacity. We scope the campaign around what you can serve.</p></li><li class="step reveal" style="--d:0.1s"><span class="step-n">02</span><h3>Plan your outreach</h3><p>We create messaging that respects Medicare marketing guidance, and align it with your carriers and compliance team.</p></li><li class="step reveal" style="--d:0.2s"><span class="step-n">03</span><h3>Conversations arrive</h3><p>Interested beneficiaries reach your agents by live transfer or as a lead, ready for a documented conversation.</p></li><li class="step reveal" style="--d:0.3s"><span class="step-n">04</span><h3>Review and refine</h3><p>We look at contact quality together and tune targeting before scaling what works.</p></li></ol></div></section>
+    <section class="section" id="compliance" data-sec="Compliance"><div class="wrap"><div class="compl panel reveal"><div><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="7" data-pad="2">00</span></span><span class="sn-line"></span></span><p class="kicker">Compliance essentials</p><h2>Compliance <span class="grad">first</span></h2><p class="sub">Medicare is one of the most regulated products in insurance. We design outreach with these expectations in mind. Rules change, so confirm requirements with your carriers, FMO and legal counsel.</p></div><ul class="chk"><li><b>Licensing and certification.</b> Agents need state licensure, carrier appointments and annual Medicare training and certification before selling.</li><li><b>Scope of Appointment.</b> CMS expects the topics of a personal marketing appointment to be documented in advance, generally at least 48 hours beforehand.</li><li><b>Recorded calls.</b> Marketing, sales and enrollment calls with beneficiaries are generally required to be recorded and retained.</li><li><b>Consent and Do Not Call.</b> Outbound calls and texts need proper consent under the TCPA, and CMS has been tightening rules on sharing beneficiary data.</li><li><b>No government look-alike language.</b> Materials must not suggest affiliation with Medicare or the government. Ours never do.</li></ul></div></div></section>
+    <section class="section" id="faq" data-sec="FAQ"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="8" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Questions</p><h2>Frequently <span class="grad">asked</span></h2></header><div class="faq"><details class="reveal" style="--d:0.00s"><summary>Do you sell Medicare plans?</summary><div class="ans">No. CallNexAI is not an insurance carrier or agency and does not enroll anyone. We connect licensed agents with people who have shown interest in talking about their Medicare options.</div></details><details class="reveal" style="--d:0.05s"><summary>Can you target a specific state or age group?</summary><div class="ans">Yes. Campaigns can be scoped by state, age range and call hours, subject to the compliance requirements that apply to your carriers and licenses.</div></details><details class="reveal" style="--d:0.10s"><summary>What is the difference between a lead and a live transfer?</summary><div class="ans">A lead is contact information that your team follows up on. A live transfer connects an interested person to your agent on the phone in real time. Packages cover both.</div></details><details class="reveal" style="--d:0.15s"><summary>When is the busiest time of year?</summary><div class="ans">The Annual Election Period (October 15 to December 7) is the peak, but Initial Enrollment Periods, Medicare Advantage Open Enrollment and special enrollment periods create demand all year.</div></details><details class="reveal" style="--d:0.20s"><summary>Who is responsible for compliance?</summary><div class="ans">We share how each campaign sources and contacts prospects so you can review it. CallNexAI does not give legal or compliance advice, and your agency remains responsible for its own compliance, so confirm requirements with your carriers and counsel.</div></details><details class="reveal" style="--d:0.25s"><summary>How do I get started?</summary><div class="ans">Book an appointment using the form below. Tell us your states, call capacity and goals, and we will outline the right package.</div></details></div></div></section>
+    <section class="section" id="explore" data-sec="Other verticals"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="9" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Explore more</p><h2>Other <span class="grad">verticals</span></h2><p class="sub scrub">Each product has its own audience, rules and rhythm.</p></header><div class="related"><a class="rel tilt reveal" style="--d:0.00s" href="/final-expense"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 21s-8-5.200-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></span><span class="vis-chip c1">Burial</span><span class="vis-chip c2">Cremation</span><span class="vis-chip c3">Legacy</span></div><div class="rel-b"><b>Final Expense</b><span>Connect with families who want simple, affordable coverage for end-of-life costs.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.08s" href="/aca"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5M3 17.500l9 5 9-5"/></svg></span><span class="vis-chip c1">Bronze</span><span class="vis-chip c2">Silver</span><span class="vis-chip c3">Gold</span></div><div class="rel-b"><b>ACA</b><span>Meet individuals and families comparing marketplace plans, subsidies and metal tiers.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.16s" href="/mortgage-protection"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M3 11l9-8 9 8M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span><span class="vis-chip c1">Home</span><span class="vis-chip c2">Family</span><span class="vis-chip c3">Term life</span></div><div class="rel-b"><b>Mortgage Protection</b><span>Talk with new homeowners who want their family to keep the home if life changes.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.24s" href="/iul"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span class="vis-chip c1">Floor</span><span class="vis-chip c2">Cap</span><span class="vis-chip c3">Cash value</span></div><div class="rel-b"><b>IUL</b><span>Start conversations with people exploring flexible, long-term protection and cash value.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a></div></div></section>
+    <section class="section" id="contact" data-sec="Contact">
+      <div class="wrap contact-grid">
+        <div class="contact-copy reveal">
+          <span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="10" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span>
+          <p class="kicker">Let&rsquo;s connect</p>
+          <h2>Talk about <span class="grad">Medicare</span> leads</h2>
+          <p class="sub">Tell us your licensed states and call capacity. We will outline a Medicare campaign that fits your team.</p>
+          <a class="mail-link" href="mailto:info@callnexai.com"><span aria-hidden="true">&#9993;</span> info@callnexai.com</a>
+          <div class="social" data-social></div>
+        </div>
+        <div class="form-card reveal" style="--d:.15s">
+          <div class="progress">
+            <div class="progress-top"><span>Form completion</span><span id="formProgressText">0% complete</span></div>
+            <div class="progress-track"><div class="progress-fill" id="formProgressFill"></div></div>
+          </div>
+          <form id="bookingForm" action="/api/send" method="POST" novalidate>
+            <div class="grid2">
+              <div class="field"><label for="f-name">Full name *</label><input id="f-name" name="name" type="text" autocomplete="name" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-company">Company / agency</label><input id="f-company" name="company" type="text" autocomplete="organization"></div>
+              <div class="field"><label for="f-email">Work email *</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-phone">Phone / WhatsApp</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
+              <div class="field"><label for="f-service">Interested in</label>
+                <select id="f-service" name="service"><option value="">Select a service</option><option>Final Expense</option><option>Medicare</option><option>ACA</option><option>Mortgage Protection</option><option>IUL</option><option>Live Transfers</option><option>Lead Generation</option><option>Other</option></select>
+              </div>
+              <div class="field"><label for="f-date">Preferred date</label><input id="f-date" name="date" type="date"></div>
+              <div class="field full"><label for="f-message">How can we help?</label><textarea id="f-message" name="message" rows="4" placeholder="Tell us about your states, volume and goals..."></textarea></div>
+            </div>
+            <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <input type="hidden" name="source" value="website form">
+            <input type="hidden" name="package" id="f-package" value="">
+            <div class="pkg-chip" id="pkgChip" hidden><span>Asking about: <b id="pkgChipName"></b></span><button type="button" id="pkgChipX" aria-label="Remove selection">&times;</button></div>
+            <button class="btn btn-block" type="submit" id="formSubmit"><span class="spin" aria-hidden="true"></span><span class="submit-label">Send Appointment Request</span><span aria-hidden="true" class="arrow">&rarr;</span></button>
+            <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="sources"><div class="wrap"><h2>Sources &amp; notes</h2><ol><li><a href="https://www.medicare.gov/basics/get-started-with-medicare" target="_blank" rel="noopener noreferrer">Medicare.gov: Get started with Medicare</a></li><li><a href="https://www.cms.gov/" target="_blank" rel="noopener noreferrer">CMS: Medicare Advantage and Part D marketing guidance</a></li><li><a href="https://kff.org/medicare/issue-brief/medicare-advantage-enrollment-update-and-key-trends" target="_blank" rel="noopener noreferrer">KFF: Medicare Advantage in 2026, enrollment update and key trends</a></li><li><a href="https://www.kff.org/medicare/" target="_blank" rel="noopener noreferrer">Peterson-KFF: Medicare and the aging population</a></li></ol><p>Figures are rounded and change over time; always confirm current rules, dates and amounts with the official source or the carrier before relying on them. CallNexAI is a lead generation and customer connection provider, not an insurance carrier, and this page is educational, not legal, tax or insurance advice.</p></div></section>
+  <footer class="footer">
+    <div class="wrap foot-cols">
+      <div>
+        <a class="brand" href="/" aria-label="CallNexAI home"><svg class="brand-icon"><use href="#logo-bot"/></svg><span class="brand-name">CALLNEX<span>AI</span></span></a>
+        <p>Smart insurance growth solutions. Smarter Connections. Better Opportunities.</p>
+        <div class="social" data-social></div>
+      </div>
+      <div><h2>Verticals</h2><ul><li><a href="/medicare">Medicare</a></li><li><a href="/final-expense">Final Expense</a></li><li><a href="/aca">ACA</a></li><li><a href="/mortgage-protection">Mortgage Protection</a></li><li><a href="/iul">IUL</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/#solutions">Solutions</a></li><li><a href="/#process">How it works</a></li><li><a href="/packages">Packages</a></li><li><a href="/aged-leads">Aged Leads</a></li><li><a href="/guides">Guides</a></li><li><a href="/about">About</a></li><li><a href="/#contact">Contact</a></li></ul></div>
+      <div><h2>Get in touch</h2><ul><li><a href="mailto:info@callnexai.com">info@callnexai.com</a></li><li><a href="/#contact">Book an appointment</a></li></ul></div>
+    </div>
+    <div class="wrap foot-legal">
+      <p>&copy; <span id="year">2026</span> CallNexAI. All rights reserved.</p>
+      <p>CallNexAI is a lead generation and customer connection provider. We are not an insurance carrier and are not affiliated with, endorsed by or connected to the U.S. government, the federal Medicare program or any health insurance marketplace. Information on this site is educational and is not legal, tax or insurance advice.</p>
+    </div>
+  </footer>
+
+  <!-- Thank-you overlay -->
+  <div class="thanks" id="thanks" role="dialog" aria-modal="true" aria-labelledby="thanksTitle" hidden>
+    <div class="thanks-card">
+      <div class="success-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 25L20 34L38 15" stroke="#8AF0CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <p class="eyebrow" id="thanksEyebrow">CallNexAI &middot; Request received</p>
+      <h3 id="thanksTitle">Thank you!</h3>
+      <p id="thanksText">Your appointment request has been submitted successfully. Our team will review your details and follow up with you soon.</p>
+      <button class="btn" type="button" id="thanksClose">Back to CallNexAI <span aria-hidden="true">&rarr;</span></button>
+      <div class="foot-tag">Smarter Connections. Better Opportunities.</div>
+    </div>
+  </div>
+
+  <!-- Nexa chat assistant -->
+  <button class="chat-fab" id="chatFab" aria-label="Chat with Nexa, our AI assistant" aria-expanded="false" aria-controls="chatPanel">
+    <svg class="fab-ico"><use href="#logo-bot"/></svg><span class="fab-dot"></span>
+  </button>
+  <section class="chat" id="chatPanel" aria-label="Nexa AI assistant" hidden>
+    <header class="chat-head">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <div><strong>Nexa</strong><span><i></i> AI assistant &middot; online</span></div>
+      <button type="button" class="x" id="chatClose" aria-label="Close chat">&times;</button>
+    </header>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="chat-chips" id="chatChips"></div>
+    <form class="chat-form" id="chatForm" autocomplete="off">
+      <input id="chatInput" type="text" placeholder="Type your question..." aria-label="Type your message" maxlength="300">
+      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 11.5L21 3l-8.5 18-2.2-7.3z"/></svg></button>
+    </form>
+  </section>
+
+  <noscript><p class="noscript">Please enable JavaScript for the full 3D experience. You can always reach us at <a href="mailto:info@callnexai.com">info@callnexai.com</a>.</p></noscript>

@@ -1,0 +1,25 @@
+{
+  "name": "callnexai-site",
+  "version": "11.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CallNexAI website: Astro (static) + Cloudflare Pages Functions backend.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "npm run build && wrangler pages dev dist --kv STORE --binding ADMIN_KEY=test",
+    "test": "astro build && vitest run",
+    "check:mobile": "node scripts/check-pages.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2",
+    "wrangler": "^4.170.0"
+  }
+}

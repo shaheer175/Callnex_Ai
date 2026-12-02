@@ -1,0 +1,273 @@
+
+  <!-- Shared logo (bot emblem) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lg-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8CF0C6"/><stop offset=".45" stop-color="#10B981"/><stop offset="1" stop-color="#03654A"/></linearGradient>
+      <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lg-eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F0FFF8"/><stop offset="1" stop-color="#34D399"/></radialGradient>
+    </defs>
+    <symbol id="logo-bot" viewBox="0 0 80 80">
+      <g transform="translate(4 4)">
+        <rect x="2" y="2" width="68" height="68" rx="20" fill="url(#lg-emerald)"/>
+        <rect x="2" y="2" width="68" height="34" rx="20" fill="url(#lg-sheen)"/>
+        <line x1="36" y1="21" x2="36" y2="13" stroke="#06130E" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="36" cy="10.5" r="3.2" fill="#06130E"/>
+        <rect x="10" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="56" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="16" y="21" width="40" height="34" rx="13" fill="#06130E"/>
+        <rect x="21" y="27" width="30" height="20" rx="9" fill="#0E2A1F"/>
+        <circle cx="29.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <circle cx="42.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <path d="M32 42 Q36 44.5 40 42" fill="none" stroke="#34D399" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M59 47 Q59 58 47 58" fill="none" stroke="#06130E" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="44" cy="58" r="2.6" fill="#06130E"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div id="preloader" aria-hidden="true">
+    <div class="pre-inner">
+      <svg class="pre-logo"><use href="#logo-bot"/></svg>
+      <div class="pre-name">CALLNEX<span>AI</span></div>
+      <div class="pre-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="progress" aria-hidden="true"></div>
+
+  <!-- 3D background (Three.js) -->
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="#home" aria-label="CallNexAI home">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <span class="brand-name">CALLNEX<span>AI</span></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="#solutions">Solutions</a>
+      <div class="has-dd"><a class="dd-toggle" href="#verticals">Verticals <span class="chev"></span></a><div class="dd"><a href="/medicare"><i>M</i><b>Medicare</b></a><a href="/final-expense"><i>FE</i><b>Final Expense</b></a><a href="/aca"><i>ACA</i><b>ACA</b></a><a href="/mortgage-protection"><i>MP</i><b>Mortgage Protection</b></a><a href="/iul"><i>IUL</i><b>IUL</b></a></div></div>
+      <a href="#process">How it works</a>
+      <a href="/packages">Packages</a>
+      <a href="/aged-leads">Aged Leads</a>
+      <a href="#contact">Contact</a>
+      <a class="btn btn-sm nav-cta-mobile" href="#contact">Book an Appointment</a>
+    </nav>
+    <button class="cart-btn" type="button" data-cart-open aria-label="Open cart"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.4l2.1 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.4 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="cart-count" hidden>0</span></button>
+    <a class="btn btn-sm nav-cta" href="#contact" data-magnetic>Book an Appointment</a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+  </header>
+
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="home" data-section="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="kicker reveal">Smarter Connections. Better Opportunities.</p>
+          <h1 class="hero-title" id="heroTitle" aria-label="Insurance growth, connected by AI."><span class="w" style="--i:0" aria-hidden="true"><span>Insurance</span></span> <span class="w" style="--i:1" aria-hidden="true"><span>growth,</span></span> <span class="w" style="--i:2" aria-hidden="true"><span class="grad">connected</span></span> <span class="w" style="--i:3" aria-hidden="true"><span>by</span></span> <span class="w" style="--i:4" aria-hidden="true"><span>AI.</span></span></h1>
+          <p class="lead reveal" style="--d:.35s">Quality leads and live transfers for insurance professionals. We help your team reach the right people with confidence, so you spend your day closing, not chasing.</p>
+          <div class="hero-actions reveal" style="--d:.5s">
+            <a class="btn" href="#contact" data-magnetic>Book an Appointment <span aria-hidden="true">&rarr;</span></a>
+            <a class="btn btn-ghost" href="/packages" data-magnetic>View Packages</a>
+          </div>
+          <ul class="pills reveal" style="--d:.65s" aria-label="Insurance verticals">
+            <li>Final Expense</li><li>Medicare</li><li>ACA</li><li>Mortgage Protection</li><li>IUL</li>
+          </ul>
+        </div>
+        <button class="stage" data-stage="hero" id="heroStage" aria-label="Tap Nexa to say hi: Say hello to Nexa, our AI assistant"><span class="stage-hint">Tap Nexa to say hi</span></button>
+      </div>
+      <a class="scroll-cue" href="#solutions" aria-label="Scroll to solutions"><span></span></a>
+    </section>
+    <section class="section answer" id="answer" data-sec="Quick answer"><div class="wrap"><div class="answer-box panel"><p class="kicker">Quick answer</p><h2>What does CallNexAI do?</h2><p>CallNexAI is a US lead-generation and call-center partner for licensed insurance agents and agencies. We provide callback leads, live transfers, pre-closed final expense applications and aged leads for Final Expense, Medicare, ACA, Mortgage Protection and IUL. CallNexAI is not an insurance carrier or agency and does not sell policies.</p><div class="answer-links"><a class="btn btn-ghost btn-sm" href="/guides/how-to-compare-insurance-lead-types">How to compare lead types</a> <a class="btn btn-ghost btn-sm" href="/packages">See packages</a></div></div></div></section>
+
+    <!-- MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Final Expense</span><i></i><span>Medicare</span><i></i><span>ACA</span><i></i><span>Mortgage Protection</span><i></i><span>IUL</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i>
+        <span>Final Expense</span><i></i><span>Medicare</span><i></i><span>ACA</span><i></i><span>Mortgage Protection</span><i></i><span>IUL</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i>
+      </div>
+    </div>
+
+    <!-- COUNTERS : edit data-count values as the company grows -->
+    <section class="stats" id="stats">
+      <div class="wrap stats-grid">
+        <div class="stat reveal tilt"><div class="stat-num"><span data-count="5">0</span><b>+</b></div><div class="stat-label">Insurance verticals</div></div>
+        <div class="stat reveal tilt" style="--d:.1s"><div class="stat-num"><span data-count="3">0</span></div><div class="stat-label">Core solutions</div></div>
+        <div class="stat reveal tilt" style="--d:.2s"><div class="stat-num"><span data-count="24">0</span><b>/7</b></div><div class="stat-label">AI assistant online</div></div>
+        <div class="stat reveal tilt" style="--d:.3s"><div class="stat-num"><span data-count="2026">0</span></div><div class="stat-label">Launching</div></div>
+      </div>
+    </section>
+
+    <!-- SOLUTIONS -->
+    <section class="section" id="solutions" data-section="solutions">
+      <div class="wrap split">
+        <div class="stage-col"><div class="stage" data-stage="solutions" aria-hidden="true"></div></div>
+        <div class="split-main">
+          <header class="sec-head reveal">
+            <p class="kicker">What we do</p>
+            <h2>Built around <span class="grad">better customer reach</span></h2>
+            <p class="sub">Technology-led solutions that bring the right prospects and the right conversations to your team.</p>
+          </header>
+          <div class="cards">
+            <article class="card tilt reveal">
+              <div class="card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1 5.6L12 15.6 7.1 18.4l1-5.6L4 8.9l5.6-.7z"/></svg></div>
+              <h3>Quality Connections</h3>
+              <p>Helping insurance professionals connect with relevant prospects who are actually interested in what you offer.</p>
+            </article>
+            <article class="card tilt reveal" style="--d:.1s">
+              <div class="card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h12M13 6l6 6-6 6"/></svg></div>
+              <h3>Live Transfers</h3>
+              <p>Bringing customer conversations straight to the right team, so a warm prospect never goes cold.</p>
+            </article>
+            <article class="card tilt reveal" style="--d:.2s">
+              <div class="card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div>
+              <h3>Smarter Growth</h3>
+              <p>Technology-led solutions built around better customer reach, clearer follow-up and steadier growth.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VERTICALS -->
+    <section class="section" id="verticals">
+      <div class="wrap">
+        <header class="sec-head center reveal">
+          <p class="kicker">Verticals</p>
+          <h2>Five products. <span class="grad">One partner.</span></h2>
+          <p class="sub">Tell us which product you sell and we build the outreach around it.</p>
+        </header>
+        <div class="vgrid">
+          <a class="vcard link tilt reveal" style="--d:0.00s" href="/medicare"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="vis-chip c1">Part A</span><span class="vis-chip c2">Part B</span><span class="vis-chip c3">Part D</span></div><div class="vb"><span class="vnum">01</span><h3>Medicare</h3><p>Reach people turning 65 and beneficiaries comparing plans during enrollment windows.</p><span class="go">Explore Medicare <span aria-hidden="true">&rarr;</span></span></div></a>
+          <a class="vcard link tilt reveal" style="--d:0.08s" href="/final-expense"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 21s-8-5.200-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></span><span class="vis-chip c1">Burial</span><span class="vis-chip c2">Cremation</span><span class="vis-chip c3">Legacy</span></div><div class="vb"><span class="vnum">02</span><h3>Final Expense</h3><p>Connect with families who want simple, affordable coverage for end-of-life costs.</p><span class="go">Explore Final Expense <span aria-hidden="true">&rarr;</span></span></div></a>
+          <a class="vcard link tilt reveal" style="--d:0.16s" href="/aca"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5M3 17.500l9 5 9-5"/></svg></span><span class="vis-chip c1">Bronze</span><span class="vis-chip c2">Silver</span><span class="vis-chip c3">Gold</span></div><div class="vb"><span class="vnum">03</span><h3>ACA</h3><p>Meet individuals and families comparing marketplace plans, subsidies and metal tiers.</p><span class="go">Explore ACA <span aria-hidden="true">&rarr;</span></span></div></a>
+          <a class="vcard link tilt reveal" style="--d:0.24s" href="/mortgage-protection"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M3 11l9-8 9 8M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span><span class="vis-chip c1">Home</span><span class="vis-chip c2">Family</span><span class="vis-chip c3">Term life</span></div><div class="vb"><span class="vnum">04</span><h3>Mortgage Protection</h3><p>Talk with new homeowners who want their family to keep the home if life changes.</p><span class="go">Explore Mortgage Protection <span aria-hidden="true">&rarr;</span></span></div></a>
+          <a class="vcard link tilt reveal" style="--d:0.32s" href="/iul"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span class="vis-chip c1">Floor</span><span class="vis-chip c2">Cap</span><span class="vis-chip c3">Cash value</span></div><div class="vb"><span class="vnum">05</span><h3>IUL</h3><p>Start conversations with people exploring flexible, long-term protection and cash value.</p><span class="go">Explore IUL <span aria-hidden="true">&rarr;</span></span></div></a>
+          <article class="vcard vcard-cta tilt reveal" style="--d:.4s">
+            <h3>Not sure where to start?</h3>
+            <p>Ask Nexa, our AI assistant, or book a quick call.</p>
+            <button class="btn btn-sm" type="button" data-open-chat>Chat with Nexa <span aria-hidden="true">&rarr;</span></button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROCESS -->
+    <section class="section" id="process" data-section="process">
+      <div class="wrap">
+        <header class="sec-head center reveal">
+          <p class="kicker">How it works</p>
+          <h2>From first hello to <span class="grad">closed policy</span></h2>
+        </header>
+        <ol class="steps">
+          <li class="step reveal"><span class="step-n">1</span><h3>Tell us what you need</h3><p>Share your product, your target state and your volume. A short call is all it takes.</p></li>
+          <li class="step reveal" style="--d:.1s"><span class="step-n">2</span><h3>We build your campaign</h3><p>We set up the outreach around your vertical and your goals.</p></li>
+          <li class="step reveal" style="--d:.2s"><span class="step-n">3</span><h3>Conversations arrive</h3><p>Leads or live transfers reach your team, ready for a real conversation.</p></li>
+          <li class="step reveal" style="--d:.3s"><span class="step-n">4</span><h3>You close and grow</h3><p>Review results, tune the campaign and scale what works.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- PACKAGES -->
+    <section class="section" id="packages" data-section="packages">
+      <div class="wrap">
+        <header class="sec-head center reveal"><p class="kicker">Packages</p><h2>Choose a package that <span class="grad">fits your team</span></h2><p class="sub">Leads, live transfers and pre-closed applications across all five verticals, each with its own workflow and tiers.</p></header>
+        <div class="triggers">
+          <article class="trig tilt reveal"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span><h3>Leads</h3><p>Verified inquiries delivered to your team for follow-up by sheet, file or direct CRM import.</p></article>
+          <article class="trig tilt reveal" style="--d:.08s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span><h3>Live transfers</h3><p>Warm transfers of interested prospects straight to your licensed agents.</p></article>
+          <article class="trig tilt reveal" style="--d:.16s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg></span><h3>Pre-closed applications</h3><p>Final Expense applications prepared by our closers, ready for your agent to review and submit.</p></article>
+        </div>
+        <div class="center-cta reveal"><a class="btn" href="/packages" data-magnetic>View packages &amp; pricing <span aria-hidden="true">&rarr;</span></a><a class="btn btn-ghost" href="#contact" data-magnetic>Book an Appointment</a></div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section" id="contact" data-section="contact">
+      <div class="wrap contact-grid">
+        <div class="contact-copy reveal">
+          <p class="kicker">Let&rsquo;s connect</p>
+          <h2>Book an <span class="grad">appointment</span></h2>
+          <p class="sub">Share a few details and our team will follow up about your requirements.</p>
+          <a class="mail-link" href="mailto:info@callnexai.com"><span aria-hidden="true">&#9993;</span> info@callnexai.com</a>
+          <div class="stage-col contact-stage"><div class="stage" data-stage="contact" aria-hidden="true"></div></div>
+        </div>
+        <div class="form-card reveal" style="--d:.15s">
+          <div class="progress">
+            <div class="progress-top"><span>Form completion</span><span id="formProgressText">0% complete</span></div>
+            <div class="progress-track"><div class="progress-fill" id="formProgressFill"></div></div>
+          </div>
+          <form id="bookingForm" action="/api/send" method="POST" novalidate>
+            <div class="grid2">
+              <div class="field"><label for="f-name">Full name *</label><input id="f-name" name="name" type="text" autocomplete="name" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-company">Company</label><input id="f-company" name="company" type="text" autocomplete="organization"></div>
+              <div class="field"><label for="f-email">Work email *</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-phone">Phone / WhatsApp</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
+              <div class="field"><label for="f-service">Interested in</label>
+                <select id="f-service" name="service">
+                  <option value="">Select a service</option>
+                  <option>Final Expense</option><option>Medicare</option><option>ACA</option><option>Mortgage Protection</option><option>IUL</option><option>Live Transfers</option><option>Lead Generation</option><option>Other</option>
+                </select>
+              </div>
+              <div class="field"><label for="f-date">Preferred date</label><input id="f-date" name="date" type="date"></div>
+              <div class="field full"><label for="f-message">How can we help?</label><textarea id="f-message" name="message" rows="4" placeholder="Tell us briefly about your requirements..."></textarea></div>
+            </div>
+            <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <input type="hidden" name="source" value="website form">
+            <button class="btn btn-block" type="submit" id="formSubmit"><span class="spin" aria-hidden="true"></span><span class="submit-label">Send Appointment Request</span><span aria-hidden="true" class="arrow">&rarr;</span></button>
+            <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap foot-cols">
+      <div>
+        <a class="brand" href="/" aria-label="CallNexAI home"><svg class="brand-icon"><use href="#logo-bot"/></svg><span class="brand-name">CALLNEX<span>AI</span></span></a>
+        <p>Smart insurance growth solutions. Smarter Connections. Better Opportunities.</p>
+        <div class="social" data-social></div>
+      </div>
+      <div><h2>Verticals</h2><ul><li><a href="/medicare">Medicare</a></li><li><a href="/final-expense">Final Expense</a></li><li><a href="/aca">ACA</a></li><li><a href="/mortgage-protection">Mortgage Protection</a></li><li><a href="/iul">IUL</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/#solutions">Solutions</a></li><li><a href="/#process">How it works</a></li><li><a href="/packages">Packages</a></li><li><a href="/aged-leads">Aged Leads</a></li><li><a href="/guides">Guides</a></li><li><a href="/about">About</a></li><li><a href="/#contact">Contact</a></li></ul></div>
+      <div><h2>Get in touch</h2><ul><li><a href="mailto:info@callnexai.com">info@callnexai.com</a></li><li><a href="/#contact">Book an appointment</a></li></ul></div>
+    </div>
+    <div class="wrap foot-legal">
+      <p>&copy; <span id="year">2026</span> CallNexAI. All rights reserved.</p>
+      <p>CallNexAI is a lead generation and customer connection provider. We are not an insurance carrier and are not affiliated with, endorsed by or connected to the U.S. government, the federal Medicare program or any health insurance marketplace. Information on this site is educational and is not legal, tax or insurance advice.</p>
+    </div>
+  </footer>
+
+  <!-- Thank-you overlay -->
+  <div class="thanks" id="thanks" role="dialog" aria-modal="true" aria-labelledby="thanksTitle" hidden>
+    <div class="thanks-card">
+      <div class="success-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 25L20 34L38 15" stroke="#8AF0CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <p class="eyebrow" id="thanksEyebrow">CallNexAI &middot; Request received</p>
+      <h3 id="thanksTitle">Thank you!</h3>
+      <p id="thanksText">Your appointment request has been submitted successfully. Our team will review your details and follow up with you soon.</p>
+      <button class="btn" type="button" id="thanksClose">Back to CallNexAI <span aria-hidden="true">&rarr;</span></button>
+      <div class="foot-tag">Smarter Connections. Better Opportunities.</div>
+    </div>
+  </div>
+
+  <!-- Nexa chat assistant -->
+  <button class="chat-fab" id="chatFab" aria-label="Chat with Nexa, our AI assistant" aria-expanded="false" aria-controls="chatPanel">
+    <svg class="fab-ico"><use href="#logo-bot"/></svg><span class="fab-dot"></span>
+  </button>
+  <section class="chat" id="chatPanel" aria-label="Nexa AI assistant" hidden>
+    <header class="chat-head">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <div><strong>Nexa</strong><span><i></i> AI assistant &middot; online</span></div>
+      <button type="button" class="x" id="chatClose" aria-label="Close chat">&times;</button>
+    </header>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="chat-chips" id="chatChips"></div>
+    <form class="chat-form" id="chatForm" autocomplete="off">
+      <input id="chatInput" type="text" placeholder="Type your question..." aria-label="Type your message" maxlength="300">
+      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 11.5L21 3l-8.5 18-2.2-7.3z"/></svg></button>
+    </form>
+  </section>
+
+  <noscript><p class="noscript">Please enable JavaScript for the full 3D experience. You can always reach us at <a href="mailto:info@callnexai.com">info@callnexai.com</a>.</p></noscript>

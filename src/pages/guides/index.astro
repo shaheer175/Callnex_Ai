@@ -1,0 +1,43 @@
+---
+import ContentPage from '../../layouts/ContentPage.astro';
+import { GUIDES } from '../../content/guides.js';
+import { SITE } from '../../lib/seo.js';
+
+const meta = {
+  title: 'Insurance Lead Generation Guides for Agents | CallNexAI',
+  description: 'Plain-English guides for licensed insurance agents: Medicare enrollment periods, final expense leads vs live transfers, aged leads, and how to compare lead types.',
+  path: '/guides',
+  pageType: 'CollectionPage',
+  jsonld: [
+    {
+      '@type': 'ItemList',
+      itemListElement: GUIDES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/guides/${g.slug}`, name: g.title })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE}/guides` },
+      ],
+    },
+  ],
+};
+---
+<ContentPage meta={meta}>
+  <section class="section guide">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><span aria-current="page">Guides</span></nav>
+      <p class="kicker">Guides</p>
+      <h1>Guides for <span class="grad">insurance agents</span></h1>
+      <p class="prose">Practical, plain-English explanations of enrollment windows, lead types and how to choose the right mix for your agency. Educational only, not legal or insurance advice.</p>
+      <div class="guide-list">
+        {GUIDES.map((g) => (
+          <a class="guide-card" href={`/guides/${g.slug}`}>
+            <h2>{g.title}</h2>
+            <p>{g.description}</p>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</ContentPage>

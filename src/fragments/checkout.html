@@ -1,0 +1,194 @@
+
+  <!-- Shared logo (bot emblem) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lg-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8CF0C6"/><stop offset=".45" stop-color="#10B981"/><stop offset="1" stop-color="#03654A"/></linearGradient>
+      <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lg-eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F0FFF8"/><stop offset="1" stop-color="#34D399"/></radialGradient>
+    </defs>
+    <symbol id="logo-bot" viewBox="0 0 80 80">
+      <g transform="translate(4 4)">
+        <rect x="2" y="2" width="68" height="68" rx="20" fill="url(#lg-emerald)"/>
+        <rect x="2" y="2" width="68" height="34" rx="20" fill="url(#lg-sheen)"/>
+        <line x1="36" y1="21" x2="36" y2="13" stroke="#06130E" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="36" cy="10.5" r="3.2" fill="#06130E"/>
+        <rect x="10" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="56" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="16" y="21" width="40" height="34" rx="13" fill="#06130E"/>
+        <rect x="21" y="27" width="30" height="20" rx="9" fill="#0E2A1F"/>
+        <circle cx="29.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <circle cx="42.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <path d="M32 42 Q36 44.5 40 42" fill="none" stroke="#34D399" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M59 47 Q59 58 47 58" fill="none" stroke="#06130E" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="44" cy="58" r="2.6" fill="#06130E"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div id="preloader" aria-hidden="true">
+    <div class="pre-inner">
+      <svg class="pre-logo"><use href="#logo-bot"/></svg>
+      <div class="pre-name">CALLNEX<span>AI</span></div>
+      <div class="pre-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="progress" aria-hidden="true"></div>
+
+  <!-- 3D background (Three.js) -->
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="/" aria-label="CallNexAI home">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <span class="brand-name">CALLNEX<span>AI</span></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="/#solutions">Solutions</a>
+      <div class="has-dd"><a class="dd-toggle" href="/#verticals">Verticals <span class="chev"></span></a><div class="dd"><a href="/medicare"><i>M</i><b>Medicare</b></a><a href="/final-expense"><i>FE</i><b>Final Expense</b></a><a href="/aca"><i>ACA</i><b>ACA</b></a><a href="/mortgage-protection"><i>MP</i><b>Mortgage Protection</b></a><a href="/iul"><i>IUL</i><b>IUL</b></a></div></div>
+      <a href="/#process">How it works</a>
+      <a href="/packages">Packages</a>
+      <a href="/aged-leads">Aged Leads</a>
+      <a href="/#contact">Contact</a>
+      <a class="btn btn-sm nav-cta-mobile" href="/#contact">Book an Appointment</a>
+    </nav>
+    <button class="cart-btn" type="button" data-cart-open aria-label="Open cart"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.4l2.1 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.4 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="cart-count" hidden>0</span></button>
+    <a class="btn btn-sm nav-cta" href="/#contact" data-magnetic>Book an Appointment</a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+  </header>
+
+  <main id="main">
+    <section class="section co" id="checkout" data-sec="Checkout"><div class="wrap">
+      <header class="co-head">
+        <p class="kicker">Secure checkout</p>
+        <h1 class="co-title" id="coTitle">Complete your <span class="grad">order</span></h1>
+        <ol class="co-steps" id="coSteps" aria-label="Checkout progress">
+          <li><button type="button" data-go="1"><i>1</i><span>Customer</span></button></li>
+          <li><button type="button" data-go="2"><i>2</i><span>Configuration</span></button></li>
+          <li><button type="button" data-go="3"><i>3</i><span>Review</span></button></li>
+          <li><button type="button" data-go="4"><i>4</i><span>Payment</span></button></li>
+        </ol>
+      </header>
+
+      <div class="co-empty" id="coEmpty" hidden>
+        <h2>Your cart is empty</h2>
+        <p>Pick a product and a tier on the Packages page and add it to your cart.</p>
+        <a class="btn" href="/packages">Browse packages <span aria-hidden="true">&rarr;</span></a>
+      </div>
+
+      <div class="co-grid" id="coGrid">
+        <form class="co-form" id="coForm" novalidate>
+          <section class="co-panel" id="p1" data-step="1" aria-labelledby="h1s">
+            <div class="co-card">
+              <h2 id="h1s"><span class="co-n">1</span>Customer information</h2>
+              <p class="co-sub">Entered once for the whole order.</p>
+              <div class="grid2" id="custFields"></div>
+            </div>
+          </section>
+
+          <section class="co-panel" id="p2" data-step="2" hidden aria-labelledby="h2s">
+            <div class="co-card co-card-plain">
+              <h2 id="h2s"><span class="co-n">2</span>Product configuration</h2>
+              <p class="co-sub">Each product has its own settings. Only the fields needed for that product are shown.</p>
+            </div>
+            <div id="cfgList"></div>
+          </section>
+
+          <section class="co-panel" id="p3" data-step="3" hidden aria-labelledby="h3s">
+            <div class="co-card">
+              <h2 id="h3s"><span class="co-n">3</span>Review your order</h2>
+              <p class="co-sub">Check everything before payment. You can edit any section.</p>
+              <div id="reviewBox"></div>
+            </div>
+          </section>
+
+          <section class="co-panel" id="p4" data-step="4" hidden aria-labelledby="h4s">
+            <div class="co-card">
+              <h2 id="h4s"><span class="co-n">4</span>Payment</h2>
+              <label class="pay-opt"><input type="radio" name="method" value="card" checked><span class="pay-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg></span><span class="pay-body"><b>Credit / debit card</b><small>You pay on a secure, encrypted payment page. Card numbers are never typed into or stored on callnexai.com.</small><span class="brands" aria-hidden="true"><i>Visa</i><i>Mastercard</i><i>Amex</i><i>Discover</i></span></span><span class="pay-tick" aria-hidden="true"></span></label>
+              <label class="pay-opt"><input type="radio" name="method" value="invoice"><span class="pay-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span><span class="pay-body"><b>Invoice / pay later</b><small>Place the order now. Our team confirms your details and emails a secure payment link.</small></span><span class="pay-tick" aria-hidden="true"></span></label>
+              <p class="co-note">Your order is only marked <b>paid</b> after payment is confirmed.</p>
+            </div>
+          </section>
+
+          <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <p class="form-msg" id="coMsg" role="alert" aria-live="polite"></p>
+          <div class="co-nav">
+            <button class="btn btn-ghost" type="button" id="coBack" hidden>&larr; Back</button>
+            <button class="btn" type="button" id="coNext">Continue <span aria-hidden="true">&rarr;</span></button>
+            <button class="btn co-pay" type="submit" id="coSubmit" hidden><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="submit-label">Place order</span></button>
+          </div>
+        </form>
+
+        <aside class="co-sum" aria-label="Order summary">
+          <h2>Order summary</h2>
+          <ul class="co-items" id="coItems"></ul>
+          <div class="co-line"><span>Subtotal</span><b id="coSub">$0</b></div>
+          <div class="co-line tot"><span>Total (USD)</span><b id="coTot">$0</b></div>
+          <ul class="co-trust"><li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Secure, encrypted checkout</li><li>Packages are valid for 30 days from onboarding</li><li>Our team confirms details and delivery before launch</li></ul>
+          <a class="co-back" href="/packages">&larr; Continue browsing packages</a>
+        </aside>
+      </div>
+
+      <div class="co-done" id="coDone" hidden>
+        <div class="success-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 25L20 34L38 15" stroke="#8AF0CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <p class="eyebrow" id="doneEye">Order received</p>
+        <h2 id="doneTitle">Thank you!</h2>
+        <p class="done-order">Order number <b id="doneNo">-</b></p>
+        <div class="done-card" id="doneSummary"></div>
+        <ol class="done-next" id="doneNext"></ol>
+        <div class="center-cta"><a class="btn" href="/">Back to home</a><a class="btn btn-ghost" href="/packages">Browse more packages</a></div>
+      </div>
+    </div></section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap foot-cols">
+      <div>
+        <a class="brand" href="/" aria-label="CallNexAI home"><svg class="brand-icon"><use href="#logo-bot"/></svg><span class="brand-name">CALLNEX<span>AI</span></span></a>
+        <p>Smart insurance growth solutions. Smarter Connections. Better Opportunities.</p>
+        <div class="social" data-social></div>
+      </div>
+      <div><h2>Verticals</h2><ul><li><a href="/medicare">Medicare</a></li><li><a href="/final-expense">Final Expense</a></li><li><a href="/aca">ACA</a></li><li><a href="/mortgage-protection">Mortgage Protection</a></li><li><a href="/iul">IUL</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/#solutions">Solutions</a></li><li><a href="/#process">How it works</a></li><li><a href="/packages">Packages</a></li><li><a href="/aged-leads">Aged Leads</a></li><li><a href="/guides">Guides</a></li><li><a href="/about">About</a></li><li><a href="/#contact">Contact</a></li></ul></div>
+      <div><h2>Get in touch</h2><ul><li><a href="mailto:info@callnexai.com">info@callnexai.com</a></li><li><a href="/#contact">Book an appointment</a></li></ul></div>
+    </div>
+    <div class="wrap foot-legal">
+      <p>&copy; <span id="year">2026</span> CallNexAI. All rights reserved.</p>
+      <p>CallNexAI is a lead generation and customer connection provider. We are not an insurance carrier and are not affiliated with, endorsed by or connected to the U.S. government, the federal Medicare program or any health insurance marketplace. Information on this site is educational and is not legal, tax or insurance advice.</p>
+    </div>
+  </footer>
+
+  <!-- Thank-you overlay -->
+  <div class="thanks" id="thanks" role="dialog" aria-modal="true" aria-labelledby="thanksTitle" hidden>
+    <div class="thanks-card">
+      <div class="success-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 25L20 34L38 15" stroke="#8AF0CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <p class="eyebrow" id="thanksEyebrow">CallNexAI &middot; Request received</p>
+      <h3 id="thanksTitle">Thank you!</h3>
+      <p id="thanksText">Your appointment request has been submitted successfully. Our team will review your details and follow up with you soon.</p>
+      <button class="btn" type="button" id="thanksClose">Back to CallNexAI <span aria-hidden="true">&rarr;</span></button>
+      <div class="foot-tag">Smarter Connections. Better Opportunities.</div>
+    </div>
+  </div>
+
+  <!-- Nexa chat assistant -->
+  <button class="chat-fab" id="chatFab" aria-label="Chat with Nexa, our AI assistant" aria-expanded="false" aria-controls="chatPanel">
+    <svg class="fab-ico"><use href="#logo-bot"/></svg><span class="fab-dot"></span>
+  </button>
+  <section class="chat" id="chatPanel" aria-label="Nexa AI assistant" hidden>
+    <header class="chat-head">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <div><strong>Nexa</strong><span><i></i> AI assistant &middot; online</span></div>
+      <button type="button" class="x" id="chatClose" aria-label="Close chat">&times;</button>
+    </header>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="chat-chips" id="chatChips"></div>
+    <form class="chat-form" id="chatForm" autocomplete="off">
+      <input id="chatInput" type="text" placeholder="Type your question..." aria-label="Type your message" maxlength="300">
+      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 11.5L21 3l-8.5 18-2.2-7.3z"/></svg></button>
+    </form>
+  </section>
+
+  <noscript><p class="noscript">Please enable JavaScript for the full 3D experience. You can always reach us at <a href="mailto:info@callnexai.com">info@callnexai.com</a>.</p></noscript>

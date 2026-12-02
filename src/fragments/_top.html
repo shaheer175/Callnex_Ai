@@ -1,0 +1,61 @@
+
+  <!-- Shared logo (bot emblem) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lg-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8CF0C6"/><stop offset=".45" stop-color="#10B981"/><stop offset="1" stop-color="#03654A"/></linearGradient>
+      <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lg-eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F0FFF8"/><stop offset="1" stop-color="#34D399"/></radialGradient>
+    </defs>
+    <symbol id="logo-bot" viewBox="0 0 80 80">
+      <g transform="translate(4 4)">
+        <rect x="2" y="2" width="68" height="68" rx="20" fill="url(#lg-emerald)"/>
+        <rect x="2" y="2" width="68" height="34" rx="20" fill="url(#lg-sheen)"/>
+        <line x1="36" y1="21" x2="36" y2="13" stroke="#06130E" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="36" cy="10.5" r="3.2" fill="#06130E"/>
+        <rect x="10" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="56" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="16" y="21" width="40" height="34" rx="13" fill="#06130E"/>
+        <rect x="21" y="27" width="30" height="20" rx="9" fill="#0E2A1F"/>
+        <circle cx="29.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <circle cx="42.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <path d="M32 42 Q36 44.5 40 42" fill="none" stroke="#34D399" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M59 47 Q59 58 47 58" fill="none" stroke="#06130E" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="44" cy="58" r="2.6" fill="#06130E"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div id="preloader" aria-hidden="true">
+    <div class="pre-inner">
+      <svg class="pre-logo"><use href="#logo-bot"/></svg>
+      <div class="pre-name">CALLNEX<span>AI</span></div>
+      <div class="pre-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="progress" aria-hidden="true"></div>
+
+  <!-- 3D background (Three.js) -->
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="/" aria-label="CallNexAI home">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <span class="brand-name">CALLNEX<span>AI</span></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="/#solutions">Solutions</a>
+      <div class="has-dd"><a class="dd-toggle" href="/#verticals">Verticals <span class="chev"></span></a><div class="dd"><a href="/medicare"><i>M</i><b>Medicare</b></a><a href="/final-expense"><i>FE</i><b>Final Expense</b></a><a href="/aca"><i>ACA</i><b>ACA</b></a><a href="/mortgage-protection"><i>MP</i><b>Mortgage Protection</b></a><a href="/iul"><i>IUL</i><b>IUL</b></a></div></div>
+      <a href="/#process">How it works</a>
+      <a href="/packages">Packages</a>
+      <a href="/aged-leads">Aged Leads</a>
+      <a href="/#contact">Contact</a>
+      <a class="btn btn-sm nav-cta-mobile" href="/#contact">Book an Appointment</a>
+    </nav>
+    <button class="cart-btn" type="button" data-cart-open aria-label="Open cart"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.4l2.1 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.4 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="cart-count" hidden>0</span></button>
+    <a class="btn btn-sm nav-cta" href="/#contact" data-magnetic>Book an Appointment</a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+  </header>
+

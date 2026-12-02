@@ -1,0 +1,189 @@
+
+  <!-- Shared logo (bot emblem) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lg-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8CF0C6"/><stop offset=".45" stop-color="#10B981"/><stop offset="1" stop-color="#03654A"/></linearGradient>
+      <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lg-eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F0FFF8"/><stop offset="1" stop-color="#34D399"/></radialGradient>
+    </defs>
+    <symbol id="logo-bot" viewBox="0 0 80 80">
+      <g transform="translate(4 4)">
+        <rect x="2" y="2" width="68" height="68" rx="20" fill="url(#lg-emerald)"/>
+        <rect x="2" y="2" width="68" height="34" rx="20" fill="url(#lg-sheen)"/>
+        <line x1="36" y1="21" x2="36" y2="13" stroke="#06130E" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="36" cy="10.5" r="3.2" fill="#06130E"/>
+        <rect x="10" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="56" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="16" y="21" width="40" height="34" rx="13" fill="#06130E"/>
+        <rect x="21" y="27" width="30" height="20" rx="9" fill="#0E2A1F"/>
+        <circle cx="29.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <circle cx="42.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <path d="M32 42 Q36 44.5 40 42" fill="none" stroke="#34D399" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M59 47 Q59 58 47 58" fill="none" stroke="#06130E" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="44" cy="58" r="2.6" fill="#06130E"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div id="preloader" aria-hidden="true">
+    <div class="pre-inner">
+      <svg class="pre-logo"><use href="#logo-bot"/></svg>
+      <div class="pre-name">CALLNEX<span>AI</span></div>
+      <div class="pre-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="progress" aria-hidden="true"></div>
+
+  <!-- 3D background (Three.js) -->
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="/" aria-label="CallNexAI home">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <span class="brand-name">CALLNEX<span>AI</span></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="/#solutions">Solutions</a>
+      <div class="has-dd"><a class="dd-toggle" href="/#verticals">Verticals <span class="chev"></span></a><div class="dd"><a href="/medicare"><i>M</i><b>Medicare</b></a><a href="/final-expense"><i>FE</i><b>Final Expense</b></a><a href="/aca"><i>ACA</i><b>ACA</b></a><a href="/mortgage-protection"><i>MP</i><b>Mortgage Protection</b></a><a href="/iul"><i>IUL</i><b>IUL</b></a></div></div>
+      <a href="/#process">How it works</a>
+      <a href="/packages">Packages</a>
+      <a href="/aged-leads">Aged Leads</a>
+      <a href="#contact">Contact</a>
+      <a class="btn btn-sm nav-cta-mobile" href="#contact">Book an Appointment</a>
+    </nav>
+    <button class="cart-btn" type="button" data-cart-open aria-label="Open cart"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.4l2.1 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.4 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="cart-count" hidden>0</span></button>
+    <a class="btn btn-sm nav-cta" href="#contact" data-magnetic>Book an Appointment</a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="home" data-sec="Overview">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><a href="/#verticals">Verticals</a><i>/</i><span aria-current="page">ACA</span></nav>
+          <p class="kicker reveal">Marketplace &middot; Subsidies &middot; Metal tiers</p>
+          <h1 class="hero-title" aria-label="Health coverage conversations, made clear."><span class="w" style="--i:0" aria-hidden="true"><span>Health</span></span> <span class="w" style="--i:1" aria-hidden="true"><span class="grad">coverage</span></span> <span class="w" style="--i:2" aria-hidden="true"><span>conversations,</span></span> <span class="w" style="--i:3" aria-hidden="true"><span>made</span></span> <span class="w" style="--i:4" aria-hidden="true"><span class="grad">clear.</span></span></h1>
+          <p class="lead reveal" style="--d:.35s">Premiums, subsidies and carriers keep changing, and families need a licensed guide. CallNexAI connects ACA agents with people who are actively comparing marketplace plans.</p>
+          <div class="hero-actions reveal" style="--d:.5s">
+            <a class="btn" href="#contact" data-magnetic>Book an Appointment <span aria-hidden="true">&rarr;</span></a>
+            <a class="btn btn-ghost" href="/packages" data-magnetic>View Packages</a>
+          </div>
+          <ul class="pills reveal" style="--d:.65s"><li>Open Enrollment</li><li>Special Enrollment</li><li>Premium tax credits</li><li>Bronze to Platinum</li><li>Families</li></ul>
+        </div>
+        <button class="stage" data-stage="hero" id="heroStage" aria-label="Move your mouse, tap to spin: Interact with the 3D ACA model"><span class="stage-hint">Move your mouse, tap to spin</span></button>
+      </div>
+      <a class="scroll-cue" href="#stats" aria-label="Scroll down"><span></span></a>
+    </section>
+    <section class="section answer" id="answer" data-sec="Quick answer"><div class="wrap"><div class="answer-box panel"><p class="kicker">Quick answer</p><h2>What are ACA leads?</h2><p>ACA leads are consumers who asked for help with individual or family health coverage through the federal or a state marketplace. CallNexAI connects licensed, marketplace-certified agents with them as callback leads or live transfers, filtered by state. We are not a government agency, carrier or marketplace, and we do not promise subsidies or premiums.</p><div class="answer-links"><a class="btn btn-ghost btn-sm" href="/guides/how-to-compare-insurance-lead-types">How to compare lead types</a> <a class="btn btn-ghost btn-sm" href="/packages">See ACA packages</a></div></div></div></section>
+    <section class="stats" id="stats" data-sec="By the numbers"><div class="wrap stats-grid"><div class="stat reveal tilt" style="--d:0.0s"><div class="stat-num"><span data-count="24.3" data-suf="M" data-dec="1">0</span></div><div class="stat-label">Marketplace plan selections in 2025</div><div class="stat-src">CMS &middot; 2025 OEP</div></div><div class="stat reveal tilt" style="--d:0.1s"><div class="stat-num"><span data-count="19.2" data-suf="M" data-dec="1">0</span></div><div class="stat-label">Effectuated enrollment, Feb 2026</div><div class="stat-src">KFF &middot; 2026</div></div><div class="stat reveal tilt" style="--d:0.2s"><div class="stat-num"><span data-count="13" data-pre="+" data-suf="%">0</span></div><div class="stat-label">Avg benchmark silver premium rise for 2027</div><div class="stat-src">KFF &middot; 2026</div></div><div class="stat reveal tilt" style="--d:0.30000000000000004s"><div class="stat-num"><span data-count="60">0</span></div><div class="stat-label">Day special enrollment window</div><div class="stat-src">HealthCare.gov</div></div></div></section>
+    <div class="marquee mq-v" aria-hidden="true"><div class="marquee-track"><span>Open Enrollment</span><i></i><span>Special Enrollment</span><i></i><span>Premium tax credits</span><i></i><span>Bronze to Platinum</span><i></i><span>Families</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i><span>Open Enrollment</span><i></i><span>Special Enrollment</span><i></i><span>Premium tax credits</span><i></i><span>Bronze to Platinum</span><i></i><span>Families</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i><span>Open Enrollment</span><i></i><span>Special Enrollment</span><i></i><span>Premium tax credits</span><i></i><span>Bronze to Platinum</span><i></i><span>Families</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i></div></div>
+    <section class="section" id="why" data-sec="Why ACA"><div class="wrap"><header class="sec-head reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="3" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Why ACA</p><h2>A market in <span class="grad">motion</span></h2><p class="sub scrub">Costs, subsidies and carrier options keep shifting, and every change sends shoppers looking for help.</p></header><div class="insights"><article class="insight tilt reveal" style="--d:0.0s"><span class="ins-n">01</span><h3>Subsidies changed the math</h3><p>The enhanced premium tax credits expired at the end of 2025 and have not been restored, so many households face a new calculation and want a licensed professional to run the numbers.</p></article><article class="insight tilt reveal" style="--d:0.1s"><span class="ins-n">02</span><h3>Premiums and carriers are shifting</h3><p>KFF reports the average benchmark silver premium rising about 13% for 2027, with several carriers exiting and others entering. Shoppers are re-evaluating networks and prices.</p></article><article class="insight tilt reveal" style="--d:0.2s"><span class="ins-n">03</span><h3>Needs continue after open enrollment</h3><p>Job loss, moving, marriage, a new baby and other qualifying events open a 60-day special enrollment window all year, so demand does not stop in January.</p></article></div></div></section>
+    <section class="section" id="explain" data-sec="How the marketplace works"><div class="wrap"><header class="sec-head reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="4" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">How the marketplace works</p><h2>Four tiers, <span class="grad">one fit</span></h2></header><p class="lead-p scrub reveal">Marketplace plans are grouped by metal tier, which tells you how costs are shared between the insurer and the enrollee on average.</p><div class="tiers4">
+  <article class="tier tilt reveal" style="--c:#d9a066"><h3>Bronze</h3><div class="tier-av"><span data-count="60" data-suf="%">0</span></div><small>Plan pays on average</small><div class="meter"><i style="--w:60%"></i></div><span class="pay">You pay about 40%</span><p>Lowest premiums, highest costs when you need care. Protects against large bills.</p><span class="best">Best for: healthy, low use</span></article>
+  <article class="tier tilt reveal" style="--c:#c3d3ce;--d:.08s"><h3>Silver</h3><div class="tier-av"><span data-count="70" data-suf="%">0</span></div><small>Plan pays on average</small><div class="meter"><i style="--w:70%"></i></div><span class="pay">You pay about 30%</span><p>The balanced middle, and the only tier that can include cost-sharing reductions for eligible lower-income enrollees.</p><span class="best">Best for: balanced budgets</span></article>
+  <article class="tier tilt reveal" style="--c:#f0c85c;--d:.16s"><h3>Gold</h3><div class="tier-av"><span data-count="80" data-suf="%">0</span></div><small>Plan pays on average</small><div class="meter"><i style="--w:80%"></i></div><span class="pay">You pay about 20%</span><p>Higher premiums, lower costs at the doctor and pharmacy.</p><span class="best">Best for: regular care</span></article>
+  <article class="tier tilt reveal" style="--c:#71e8bd;--d:.24s"><h3>Platinum</h3><div class="tier-av"><span data-count="90" data-suf="%">0</span></div><small>Plan pays on average</small><div class="meter"><i style="--w:90%"></i></div><span class="pay">You pay about 10%</span><p>The highest premiums and lowest out-of-pocket costs. Not offered in every area.</p><span class="best">Best for: frequent, high use</span></article>
+ </div>
+ <h3 class="sub-h reveal">Windows to enroll</h3>
+ <div class="tl">
+  <div class="tl-i reveal"><span class="tl-d">Starts Nov 1</span><h4>Open Enrollment</h4><p>Begins November 1 in most states for the following plan year. End dates vary by exchange, so always confirm for the state.</p></div>
+  <div class="tl-i reveal" style="--d:.1s"><span class="tl-d">60 days</span><h4>Special Enrollment</h4><p>Qualifying life events such as losing coverage, moving, marriage or having a baby open a limited window to enroll.</p></div>
+  <div class="tl-i reveal" style="--d:.2s"><span class="tl-d">Year-round</span><h4>Medicaid and CHIP</h4><p>People who qualify based on income can enroll at any time, so a good conversation also screens for these programs.</p></div>
+  <div class="tl-i reveal" style="--d:.3s"><span class="tl-d">By income</span><h4>Premium tax credits</h4><p>Tax credits lower monthly premiums based on household income and benchmark plan cost. Eligibility rules have recently changed, so verify current guidance.</p></div>
+ </div></div></section>
+    <section class="section" id="audience" data-sec="Who you meet"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="5" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Who you meet</p><h2>Shoppers <span class="grad">comparing plans</span></h2></header><div class="triggers"><article class="trig tilt reveal" style="--d:0.00s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 7M18 14a6.500 6.500 0 0 1 3.500 6"/></svg></span><h3>Families and the self-employed</h3><p>Households without employer coverage who need affordable, reliable health plans.</p></article><article class="trig tilt reveal" style="--d:0.08s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></span><h3>Plan switchers</h3><p>Enrollees whose carrier exited, premium rose or network changed and who want a better fit.</p></article><article class="trig tilt reveal" style="--d:0.16s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><h3>Life-event enrollees</h3><p>People who lost coverage, moved, married or had a child and have a limited window to act.</p></article></div></div></section>
+    <section class="section" id="process" data-sec="How we deliver"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="6" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">How CallNexAI delivers</p><h2>From first hello to <span class="grad">real conversations</span></h2></header><ol class="steps"><li class="step reveal" style="--d:0.0s"><span class="step-n">01</span><h3>Pick your markets</h3><p>Share the states you are licensed and certified in, plus your volume and carrier mix.</p></li><li class="step reveal" style="--d:0.1s"><span class="step-n">02</span><h3>Build clear outreach</h3><p>We create plain-language messaging around plan comparison, with no promises about savings.</p></li><li class="step reveal" style="--d:0.2s"><span class="step-n">03</span><h3>Shoppers reach your team</h3><p>Interested people arrive by lead or live transfer so your agents can verify eligibility and compare plans.</p></li><li class="step reveal" style="--d:0.3s"><span class="step-n">04</span><h3>Review and scale</h3><p>We review quality together, tune the targeting and expand where it works.</p></li></ol></div></section>
+    <section class="section" id="compliance" data-sec="Compliance"><div class="wrap"><div class="compl panel reveal"><div><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="7" data-pad="2">00</span></span><span class="sn-line"></span></span><p class="kicker">Compliance essentials</p><h2>Marketplace <span class="grad">compliance</span></h2><p class="sub">The marketplace is closely watched, and the rules have been changing. Always confirm current requirements with the exchange, your carriers and counsel.</p></div><ul class="chk"><li><b>Certification.</b> Agents generally need state licensure and annual certification to sell on the federal or a state marketplace.</li><li><b>Documented consent.</b> Consumers should consent to an agent enrolling or changing their coverage, and records should be kept.</li><li><b>Accurate subsidy information.</b> Do not promise savings. Eligibility depends on income, household and current law.</li><li><b>Protect personal information.</b> Social Security numbers and income details are sensitive and must be handled securely.</li><li><b>No misleading marketing.</b> Do not imply government endorsement or present limited plans as ACA-compliant coverage.</li></ul></div></div></section>
+    <section class="section" id="faq" data-sec="FAQ"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="8" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Questions</p><h2>Frequently <span class="grad">asked</span></h2></header><div class="faq"><details class="reveal" style="--d:0.00s"><summary>Is CallNexAI a marketplace or insurance carrier?</summary><div class="ans">No. We are a lead generation and customer connection provider. We do not sell, enroll or advise on plans, and we are not affiliated with HealthCare.gov or any state exchange.</div></details><details class="reveal" style="--d:0.05s"><summary>When is Open Enrollment?</summary><div class="ans">For most states, Open Enrollment for the next plan year begins November 1. End dates vary by exchange, so check the specific state before promising a deadline.</div></details><details class="reveal" style="--d:0.10s"><summary>What happened to the enhanced subsidies?</summary><div class="ans">The enhanced premium tax credits expired at the end of 2025 and had not been restored as of KFF's late-2026 analysis. Households should verify their own eligibility using current information.</div></details><details class="reveal" style="--d:0.15s"><summary>Do you offer live transfers for ACA?</summary><div class="ans">Yes. Both leads and live transfers are available, depending on your package and states.</div></details><details class="reveal" style="--d:0.20s"><summary>Can you promise a number of enrollments?</summary><div class="ans">No. Outcomes depend on your agents, plans available and each consumer's situation. We focus on connecting you with real shoppers and being transparent.</div></details><details class="reveal" style="--d:0.25s"><summary>How do I start?</summary><div class="ans">Fill in the form below with your states, certifications and capacity. We will propose the right package.</div></details></div></div></section>
+    <section class="section" id="explore" data-sec="Other verticals"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="9" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Explore more</p><h2>Other <span class="grad">verticals</span></h2><p class="sub scrub">Each product has its own audience, rules and rhythm.</p></header><div class="related"><a class="rel tilt reveal" style="--d:0.00s" href="/medicare"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="vis-chip c1">Part A</span><span class="vis-chip c2">Part B</span><span class="vis-chip c3">Part D</span></div><div class="rel-b"><b>Medicare</b><span>Reach people turning 65 and beneficiaries comparing plans during enrollment windows.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.08s" href="/final-expense"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 21s-8-5.200-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></span><span class="vis-chip c1">Burial</span><span class="vis-chip c2">Cremation</span><span class="vis-chip c3">Legacy</span></div><div class="rel-b"><b>Final Expense</b><span>Connect with families who want simple, affordable coverage for end-of-life costs.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.16s" href="/mortgage-protection"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M3 11l9-8 9 8M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span><span class="vis-chip c1">Home</span><span class="vis-chip c2">Family</span><span class="vis-chip c3">Term life</span></div><div class="rel-b"><b>Mortgage Protection</b><span>Talk with new homeowners who want their family to keep the home if life changes.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.24s" href="/iul"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span class="vis-chip c1">Floor</span><span class="vis-chip c2">Cap</span><span class="vis-chip c3">Cash value</span></div><div class="rel-b"><b>IUL</b><span>Start conversations with people exploring flexible, long-term protection and cash value.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a></div></div></section>
+    <section class="section" id="contact" data-sec="Contact">
+      <div class="wrap contact-grid">
+        <div class="contact-copy reveal">
+          <span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="10" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span>
+          <p class="kicker">Let&rsquo;s connect</p>
+          <h2>Talk about <span class="grad">ACA</span> leads</h2>
+          <p class="sub">Tell us the states you are certified in and how many conversations your team can handle. We will recommend an ACA package.</p>
+          <a class="mail-link" href="mailto:info@callnexai.com"><span aria-hidden="true">&#9993;</span> info@callnexai.com</a>
+          <div class="social" data-social></div>
+        </div>
+        <div class="form-card reveal" style="--d:.15s">
+          <div class="progress">
+            <div class="progress-top"><span>Form completion</span><span id="formProgressText">0% complete</span></div>
+            <div class="progress-track"><div class="progress-fill" id="formProgressFill"></div></div>
+          </div>
+          <form id="bookingForm" action="/api/send" method="POST" novalidate>
+            <div class="grid2">
+              <div class="field"><label for="f-name">Full name *</label><input id="f-name" name="name" type="text" autocomplete="name" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-company">Company / agency</label><input id="f-company" name="company" type="text" autocomplete="organization"></div>
+              <div class="field"><label for="f-email">Work email *</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-phone">Phone / WhatsApp</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
+              <div class="field"><label for="f-service">Interested in</label>
+                <select id="f-service" name="service"><option value="">Select a service</option><option>Final Expense</option><option>Medicare</option><option>ACA</option><option>Mortgage Protection</option><option>IUL</option><option>Live Transfers</option><option>Lead Generation</option><option>Other</option></select>
+              </div>
+              <div class="field"><label for="f-date">Preferred date</label><input id="f-date" name="date" type="date"></div>
+              <div class="field full"><label for="f-message">How can we help?</label><textarea id="f-message" name="message" rows="4" placeholder="Tell us about your states, volume and goals..."></textarea></div>
+            </div>
+            <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <input type="hidden" name="source" value="website form">
+            <input type="hidden" name="package" id="f-package" value="">
+            <div class="pkg-chip" id="pkgChip" hidden><span>Asking about: <b id="pkgChipName"></b></span><button type="button" id="pkgChipX" aria-label="Remove selection">&times;</button></div>
+            <button class="btn btn-block" type="submit" id="formSubmit"><span class="spin" aria-hidden="true"></span><span class="submit-label">Send Appointment Request</span><span aria-hidden="true" class="arrow">&rarr;</span></button>
+            <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="sources"><div class="wrap"><h2>Sources &amp; notes</h2><ol><li><a href="https://kff.org/affordable-care-act/9-things-to-watch-for-the-2027-aca-open-enrollment-period/" target="_blank" rel="noopener noreferrer">KFF: 9 things to watch for the 2027 ACA open enrollment period</a></li><li><a href="https://www.healthcare.gov/choose-a-plan/plans-categories/" target="_blank" rel="noopener noreferrer">HealthCare.gov: Plan categories (metal tiers)</a></li><li><a href="https://www.healthcare.gov/glossary/special-enrollment-period/" target="_blank" rel="noopener noreferrer">HealthCare.gov: Special Enrollment Period</a></li><li><a href="https://www.cms.gov/" target="_blank" rel="noopener noreferrer">CMS: Marketplace enrollment reports</a></li></ol><p>Figures are rounded and change over time; always confirm current rules, dates and amounts with the official source or the carrier before relying on them. CallNexAI is a lead generation and customer connection provider, not an insurance carrier, and this page is educational, not legal, tax or insurance advice.</p></div></section>
+  <footer class="footer">
+    <div class="wrap foot-cols">
+      <div>
+        <a class="brand" href="/" aria-label="CallNexAI home"><svg class="brand-icon"><use href="#logo-bot"/></svg><span class="brand-name">CALLNEX<span>AI</span></span></a>
+        <p>Smart insurance growth solutions. Smarter Connections. Better Opportunities.</p>
+        <div class="social" data-social></div>
+      </div>
+      <div><h2>Verticals</h2><ul><li><a href="/medicare">Medicare</a></li><li><a href="/final-expense">Final Expense</a></li><li><a href="/aca">ACA</a></li><li><a href="/mortgage-protection">Mortgage Protection</a></li><li><a href="/iul">IUL</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/#solutions">Solutions</a></li><li><a href="/#process">How it works</a></li><li><a href="/packages">Packages</a></li><li><a href="/aged-leads">Aged Leads</a></li><li><a href="/guides">Guides</a></li><li><a href="/about">About</a></li><li><a href="/#contact">Contact</a></li></ul></div>
+      <div><h2>Get in touch</h2><ul><li><a href="mailto:info@callnexai.com">info@callnexai.com</a></li><li><a href="/#contact">Book an appointment</a></li></ul></div>
+    </div>
+    <div class="wrap foot-legal">
+      <p>&copy; <span id="year">2026</span> CallNexAI. All rights reserved.</p>
+      <p>CallNexAI is a lead generation and customer connection provider. We are not an insurance carrier and are not affiliated with, endorsed by or connected to the U.S. government, the federal Medicare program or any health insurance marketplace. Information on this site is educational and is not legal, tax or insurance advice.</p>
+    </div>
+  </footer>
+
+  <!-- Thank-you overlay -->
+  <div class="thanks" id="thanks" role="dialog" aria-modal="true" aria-labelledby="thanksTitle" hidden>
+    <div class="thanks-card">
+      <div class="success-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 25L20 34L38 15" stroke="#8AF0CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <p class="eyebrow" id="thanksEyebrow">CallNexAI &middot; Request received</p>
+      <h3 id="thanksTitle">Thank you!</h3>
+      <p id="thanksText">Your appointment request has been submitted successfully. Our team will review your details and follow up with you soon.</p>
+      <button class="btn" type="button" id="thanksClose">Back to CallNexAI <span aria-hidden="true">&rarr;</span></button>
+      <div class="foot-tag">Smarter Connections. Better Opportunities.</div>
+    </div>
+  </div>
+
+  <!-- Nexa chat assistant -->
+  <button class="chat-fab" id="chatFab" aria-label="Chat with Nexa, our AI assistant" aria-expanded="false" aria-controls="chatPanel">
+    <svg class="fab-ico"><use href="#logo-bot"/></svg><span class="fab-dot"></span>
+  </button>
+  <section class="chat" id="chatPanel" aria-label="Nexa AI assistant" hidden>
+    <header class="chat-head">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <div><strong>Nexa</strong><span><i></i> AI assistant &middot; online</span></div>
+      <button type="button" class="x" id="chatClose" aria-label="Close chat">&times;</button>
+    </header>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="chat-chips" id="chatChips"></div>
+    <form class="chat-form" id="chatForm" autocomplete="off">
+      <input id="chatInput" type="text" placeholder="Type your question..." aria-label="Type your message" maxlength="300">
+      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 11.5L21 3l-8.5 18-2.2-7.3z"/></svg></button>
+    </form>
+  </section>
+
+  <noscript><p class="noscript">Please enable JavaScript for the full 3D experience. You can always reach us at <a href="mailto:info@callnexai.com">info@callnexai.com</a>.</p></noscript>

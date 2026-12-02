@@ -1,0 +1,520 @@
+/*
+ * CallNexAI - shared backend helpers for Cloudflare Pages Functions (port of the PHP lib.php).
+ * Pure functions (validation, pricing, aged math, signature check) are exported so tests can import them.
+ */
+import { CATALOG, FORMS, MAP, STATES, AGED_DEFAULT, SITE_URL, FROM_EMAIL, TEAM_EMAILS, CURRENCY } from './data.js';
+
+export const MAX_BODY = 64 * 1024; // request-size limit for JSON / form posts
+
+/* ------------------------------------------------------------------ small utils */
+
+export function clean(v, max = 300) {
+  let s = String(v ?? '').trim().replace(/[\r\n\t]/g, ' ').replace(/<[^>]*>/g, '');
+  return s.slice(0, max);
+}
+export function cleanMultiline(v, max = 3000) {
+  return String(v ?? '').trim().replace(/<[^>]*>/g, '').slice(0, max);
+}
+export function validEmail(v) {
+  const s = String(v ?? '').trim();
+  return s.length <= 254 && /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[A-Za-z]{2,}$/.test(s);
+}
+/** US (NANP) phone: "(555) 123-4567" or null. */
+export function phoneUS(v) {
+  let d = String(v ?? '').replace(/\D+/g, '');
+  if (d.length === 11 && d[0] === '1') d = d.slice(1);
+  if (d.length !== 10 || d[0] < '2' || d[3] < '2') return null;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+export function fmtMoney(x) {
+  const n = Number(x);
+  return Math.abs(n - Math.round(n)) < 0.005
+    ? Math.round(n).toLocaleString('en-US')
+    : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+/** HTML escape for server-rendered admin pages. */
+export function h(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+export function json(data, status = 200, extra = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=UTF-8', 'Cache-Control': 'no-store', ...extra },
+  });
+}
+
+/** Reject cross-site browser posts (CORS same-origin only). Requests without Origin (curl, server) are allowed. */
+export function sameOrigin(request) {
+  const origin = request.headers.get('Origin');
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === new URL(request.url).host;
+  } catch {
+    return false;
+  }
+}
+
+/** Read JSON or form body with a size limit. Returns {fields} or {error, status}. */
+export async function readBody(request, limit = MAX_BODY) {
+  const len = Number(request.headers.get('Content-Length') || 0);
+  if (len > limit) return { error: 'Request too large.', status: 413 };
+  const raw = await request.arrayBuffer();
+  if (raw.byteLength > limit) return { error: 'Request too large.', status: 413 };
+  const type = request.headers.get('Content-Type') || '';
+  if (type.includes('application/json')) {
+    try {
+      const d = JSON.parse(new TextDecoder().decode(raw) || '{}');
+      return { fields: d && typeof d === 'object' && !Array.isArray(d) ? d : {} };
+    } catch {
+      return { fields: {} };
+    }
+  }
+  if (type.includes('multipart/form-data') || type.includes('application/x-www-form-urlencoded')) {
+    const fd = await new Response(raw, { headers: { 'Content-Type': type } }).formData();
+    const out = {};
+    for (const [k, v] of fd.entries()) if (typeof v === 'string') out[k] = v;
+    return { fields: out };
+  }
+  return { fields: {} };
+}
+
+export function clientIp(request) {
+  return request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown';
+}
+
+/** Per-IP fixed-window rate limit in KV (max hits per 60s). If KV is missing, allow. */
+export async function rateLimit(env, request, bucket, max) {
+  if (!env.STORE) return true;
+  const win = Math.floor(Date.now() / 60000);
+  const key = `rl:${bucket}:${await sha256Hex(clientIp(request))}:${win}`;
+  const n = Number((await env.STORE.get(key)) || 0);
+  if (n >= max) return false;
+  await env.STORE.put(key, String(n + 1), { expirationTtl: 120 });
+  return true;
+}
+
+export async function sha256Hex(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function timingSafeEqual(a, b) {
+  a = String(a); b = String(b);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+export function randomId(len = 5) {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const b = crypto.getRandomValues(new Uint8Array(len));
+  return [...b].map((x) => abc[x % abc.length]).join('');
+}
+
+export function teamEmails(env) {
+  const list = String(env?.TEAM_EMAILS || '').split(',').map((s) => s.trim()).filter(validEmail);
+  return list.length ? list : TEAM_EMAILS;
+}
+export function fromEmail(env) {
+  return validEmail(env?.FROM_EMAIL) ? env.FROM_EMAIL : FROM_EMAIL;
+}
+export function siteUrl(env) {
+  return (env?.SITE_URL || SITE_URL).replace(/\/$/, '');
+}
+
+/* ------------------------------------------------------------------ email (Resend) */
+
+/**
+ * Send a plain-text email through Resend (https://resend.com). Workers cannot use raw SMTP.
+ * To switch provider (Brevo, Postmark, MailChannels) replace only this function.
+ * Returns {ok, why}.
+ */
+export async function sendMail(env, to, subject, text, replyTo = '') {
+  to = [...new Set((Array.isArray(to) ? to : [to]).filter(validEmail))];
+  if (!to.length) return { ok: false, why: 'No valid recipient' };
+  if (!env.RESEND_API_KEY) return { ok: false, why: 'RESEND_API_KEY is not set' };
+  const body = { from: `CallNexAI Website <${fromEmail(env)}>`, to, subject, text };
+  if (validEmail(replyTo)) body.reply_to = replyTo;
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (r.ok) return { ok: true, why: '' };
+    return { ok: false, why: `Resend ${r.status}: ${(await r.text()).slice(0, 300)}` };
+  } catch (e) {
+    return { ok: false, why: `Resend network error: ${e && e.message}` };
+  }
+}
+
+export async function notifyTeam(env, subject, text, replyTo = '') {
+  return sendMail(env, teamEmails(env), subject, text, replyTo);
+}
+
+/** Backup copy of every lead / event in KV (kept 180 days). */
+export async function logEvent(env, type, data) {
+  if (!env.STORE) return false;
+  const id = `${new Date().toISOString()}-${randomId(6)}`;
+  await env.STORE.put(`log:${type}:${id}`, JSON.stringify({ time: new Date().toISOString(), type, data }), { expirationTtl: 60 * 60 * 24 * 180 });
+  return true;
+}
+
+export async function logError(env, msg) {
+  if (!env.STORE) return;
+  await env.STORE.put(`err:${new Date().toISOString()}-${randomId(4)}`, String(msg).slice(0, 1000), { expirationTtl: 60 * 60 * 24 * 30 });
+}
+
+/* ------------------------------------------------------------------ checkout form engine */
+
+export function fieldsFor(pid) {
+  const kind = MAP[pid];
+  if (!kind || !FORMS[kind]) return [];
+  return FORMS[kind].fields.filter((f) => f.enabled !== false && (!f.products || f.products.includes(pid)));
+}
+export function campaignFor(pid) {
+  return FORMS[MAP[pid]]?.campaign || 'Product';
+}
+function optLabel(f, v) {
+  return (f.options || []).find((o) => o.v === v)?.l ?? v;
+}
+function fieldVisible(f, vals) {
+  if (!f.show_if) return true;
+  const c = f.show_if, cur = vals[c.key];
+  if ('eq' in c) return cur === c.eq;
+  if ('has' in c) return Array.isArray(cur) && cur.includes(c.has);
+  return true;
+}
+
+/**
+ * Validate one product's answers. Returns [errors by key, snapshot rows].
+ * The snapshot stores label + value + readable text, so old orders never change when FORMS is edited.
+ */
+export function validateConfig(pid, input) {
+  input = input && typeof input === 'object' ? input : {};
+  const fields = fieldsFor(pid);
+  const errors = {}, vals = {}, snap = [];
+  for (const f of fields) vals[f.key] = input[f.key] ?? f.default ?? (f.type === 'multiselect' ? [] : '');
+  for (const f of fields) {
+    const k = f.key;
+    if (!fieldVisible(f, vals)) continue;
+    const t = f.type, raw = vals[k], req = !!f.required;
+    let val = null, txt = '', has = true;
+    if (t === 'multiselect') {
+      const ok = (f.options || []).map((o) => o.v);
+      const arr = Array.isArray(raw) ? [...new Set(raw.map(String))].filter((v) => ok.includes(v)) : [];
+      if (!arr.length) has = false;
+      else { val = arr; txt = arr.map((v) => optLabel(f, v)).join(', '); }
+    } else if (t === 'checkbox') {
+      val = raw === true || raw === 'true' || raw === '1' || raw === 1;
+      txt = val ? 'Yes' : 'No';
+      if (!val) has = false;
+    } else {
+      const s = Array.isArray(raw) || (raw && typeof raw === 'object') ? '' : String(raw ?? '').trim();
+      if (s === '') has = false;
+      else if (t === 'phone') {
+        const p = phoneUS(s);
+        if (!p) { errors[k] = 'Enter a valid US phone number (10 digits).'; has = false; } else val = txt = p;
+      } else if (t === 'email') {
+        if (!validEmail(s)) { errors[k] = 'Enter a valid email address.'; has = false; } else val = txt = s;
+      } else if (t === 'number') {
+        const min = f.min ?? 0, max = f.max ?? 999999;
+        if (!/^\d{1,6}$/.test(s) || +s < min || +s > max) { errors[k] = `Enter a whole number between ${min} and ${max}.`; has = false; }
+        else { val = +s; txt = String(val); }
+      } else if (t === 'select' || t === 'radio') {
+        if (!(f.options || []).some((o) => o.v === s)) { errors[k] = 'Please choose one of the options.'; has = false; }
+        else { val = s; txt = optLabel(f, s); }
+      } else if (t === 'date') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) { errors[k] = 'Enter a valid date.'; has = false; } else val = txt = s;
+      } else if (t === 'time') {
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) { errors[k] = 'Enter a valid time.'; has = false; } else val = txt = s;
+      } else {
+        val = txt = clean(s, f.max ?? 200);
+      }
+    }
+    if (!has) {
+      if (!errors[k] && req) errors[k] = t === 'multiselect' ? 'Please select at least one option.' : 'This field is required.';
+      continue;
+    }
+    snap.push({ key: k, label: f.label, value: val, display: txt });
+  }
+  return [errors, snap];
+}
+
+/* ------------------------------------------------------------------ aged leads */
+
+/** Merge admin overrides (KV "aged") over AGED_DEFAULT. */
+export function mergeAged(override) {
+  const c = structuredClone(AGED_DEFAULT);
+  const o = override && typeof override === 'object' ? override : null;
+  if (!o) return c;
+  if (o.min_order != null) c.min_order = o.min_order;
+  if (Array.isArray(o.budgets) && o.budgets.length) c.budgets = o.budgets;
+  for (const [sid, sv] of Object.entries(o.services || {})) {
+    if (!c.services[sid] || !sv || typeof sv !== 'object') continue;
+    if ('enabled' in sv) c.services[sid].enabled = !!sv.enabled;
+    for (const [aid, ag] of Object.entries(sv.ages || {})) {
+      const base = c.services[sid].ages[aid];
+      if (!base || !ag || typeof ag !== 'object') continue;
+      for (const [k, v] of Object.entries(ag)) {
+        if (k === 'label') continue;
+        if ((k === 'shared' || k === 'exclusive') && v && typeof v === 'object') base[k] = { ...base[k], ...v };
+        else base[k] = v;
+      }
+    }
+  }
+  return c;
+}
+
+export async function agedCfg(env) {
+  let o = null;
+  if (env.STORE) {
+    try { o = JSON.parse((await env.STORE.get('aged')) || 'null'); } catch { o = null; }
+  }
+  return mergeAged(o);
+}
+
+export function agedCents(v) {
+  if (v === null || v === undefined || v === '' || !isFinite(Number(v)) || Number(v) <= 0) return null;
+  return Math.round(Number(v) * 100);
+}
+
+export function agedLabel(c, sid, aid, dist) {
+  const name = c.services[sid]?.name ?? sid;
+  const age = c.services[sid]?.ages?.[aid]?.label ?? aid;
+  return `${name} Aged Leads (${age}, ${dist.charAt(0).toUpperCase()}${dist.slice(1)})`;
+}
+
+/** One aged plan for a budget. leads = ceil(budget/price), total = leads x price (never below budget). */
+export function agedPlan(c, sid, aid, dist, budget) {
+  const sv = c.services[sid], ag = sv?.ages?.[aid];
+  if (!sv || !ag || !sv.enabled || !ag.enabled || !['shared', 'exclusive'].includes(dist)) return { ok: false, reason: 'unavailable' };
+  budget = Number(budget);
+  if (!Number.isInteger(budget) || !c.budgets.map(Number).includes(budget) || budget < Number(c.min_order)) return { ok: false, reason: 'budget' };
+  const cents = agedCents(ag[dist]?.price);
+  if (cents === null) return { ok: false, reason: 'not_offered' };
+  const qty = Math.ceil((budget * 100) / cents);
+  const stock = ag[dist]?.stock;
+  if (stock !== null && stock !== undefined && stock !== '' && Number(stock) < qty) {
+    return { ok: false, reason: Number(stock) <= 0 ? 'unavailable' : 'limited', qty, max: Math.max(0, Number(stock)) };
+  }
+  return {
+    ok: true, qty, cents, price: cents / 100, total: (qty * cents) / 100, total_cents: qty * cents, over: (qty * cents) / 100 - budget,
+    age_label: ag.label, sold_before: String(ag.sold_before || ''), generated: String(ag.generated || ''),
+    source: String(ag.source || ''), states: String(ag.states || ''),
+  };
+}
+
+/** Public JSON for the aged page and cart (no secrets). */
+export function agedPublic(c) {
+  const out = { min_order: Number(c.min_order), budgets: c.budgets.map(Number), services: {} };
+  for (const [sid, sv] of Object.entries(c.services)) {
+    if (!sv.enabled) continue;
+    const list = [];
+    for (const [aid, ag] of Object.entries(sv.ages)) {
+      if (!ag.enabled) continue;
+      const d = {};
+      for (const dist of ['shared', 'exclusive']) {
+        const cents = agedCents(ag[dist]?.price);
+        if (cents === null) continue;
+        const st = ag[dist]?.stock;
+        d[dist] = { cents, max: st === null || st === undefined || st === '' ? null : Math.max(0, Number(st)) };
+      }
+      if (!Object.keys(d).length) continue;
+      list.push({ id: aid, label: ag.label, dist: d, sold_before: String(ag.sold_before || ''), generated: String(ag.generated || ''),
+        source: String(ag.source || ''), states: String(ag.states || '') });
+    }
+    if (list.length) out.services[sid] = { id: sid, name: sv.name, short: sv.short, desc: sv.desc, ages: list };
+  }
+  return out;
+}
+
+export function publicCatalog() {
+  return Object.entries(CATALOG).map(([id, p]) => ({
+    id, name: p.name, unit: p.unit, label: p.label || `${p.unit}s`, quote: !!p.quote,
+    tiers: Object.fromEntries(Object.entries(p.tiers || {}).map(([k, t]) => [k, { name: t.name, qty: t.qty, total: t.total }])),
+  }));
+}
+
+/* ------------------------------------------------------------------ orders */
+
+/**
+ * Validate + re-price an order (pure). Returns {status, body} on failure or {lines, customer, subtotal} on success.
+ * Any price, total or budget sent by the browser is ignored or validated against server data.
+ */
+export function buildOrder(input, aged) {
+  const cu = input && typeof input.customer === 'object' && input.customer ? input.customer : {};
+  const errors = { customer: {}, items: {} };
+  const name = clean(cu.name, 120), agency = clean(cu.agency, 160);
+  const email = String(cu.email ?? '').trim(), phone = phoneUS(cu.phone);
+  const states = [...new Set((Array.isArray(cu.states) ? cu.states : []).map((s) => String(s).trim().toUpperCase()).filter((s) => STATES[s]))];
+  if (!name) errors.customer.name = 'Please enter your full name.';
+  if (!agency) errors.customer.agency = 'Please enter your agency name.';
+  if (!phone) errors.customer.phone = 'Enter a valid US phone number (10 digits).';
+  if (!validEmail(email)) errors.customer.email = 'Enter a valid email address.';
+  if (!states.length) errors.customer.states = 'Select at least one licensed state.';
+
+  const lines = [], seen = new Set();
+  let subtotal = 0;
+  for (const it of Array.isArray(input?.items) ? input.items : []) {
+    if (!it || typeof it !== 'object' || lines.length >= 20) continue;
+    let lid = String(it.lid ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 24) || `l${lines.length + 1}`;
+    if (seen.has(lid)) lid += lines.length;
+    seen.add(lid);
+    const q = Math.max(1, Math.min(20, parseInt(it.q, 10) || 1));
+    const id = String(it.id ?? '');
+    if (id.startsWith('aged:')) {
+      const [, sid = '', aid = '', dist = ''] = id.split(':');
+      const budget = Number(it.b);
+      const plan = agedPlan(aged, sid, aid, dist, budget);
+      if (!plan.ok) {
+        const why = plan.reason === 'limited' ? `only ${plan.max} leads left` : plan.reason === 'budget' ? 'invalid budget' : 'currently unavailable';
+        return { status: 409, body: { ok: false, error: `${agedLabel(aged, sid, aid, dist)} is no longer available for that budget (${why}). Please remove it from your cart and choose another plan.` } };
+      }
+      const [e, snap] = validateConfig('aged', it.config);
+      if (Object.keys(e).length) errors.items[lid] = e;
+      const D = dist.charAt(0).toUpperCase() + dist.slice(1);
+      const meta = [['Lead age', plan.age_label], ['Distribution', D], ['Selected budget', `$${fmtMoney(budget)}`]];
+      if (plan.sold_before) meta.push(['Previously sold', plan.sold_before === 'never_sold' ? 'Never previously sold' : 'Previously sold']);
+      if (plan.generated) meta.push(['Lead generation date', plan.generated]);
+      if (plan.source) meta.push(['Source', plan.source]);
+      meta.push(['Available states', plan.states || 'Confirmed by our team with your order']);
+      lines.push({
+        lid, product_id: 'aged', product: agedLabel(aged, sid, aid, dist), campaign: 'Aged Leads',
+        tier: `${aid}:${dist}`, tier_name: `${plan.age_label}, ${D}`, pack_qty: plan.qty, unit_label: 'leads',
+        packs: q, units: q * plan.qty, pack_price: plan.total, unit_price: plan.price,
+        subtotal: (q * plan.total_cents) / 100, config: snap, meta, budget, distribution: dist, lead_age: aid, service: sid,
+      });
+      subtotal += q * plan.total_cents;
+      continue;
+    }
+    const [pid = '', tier = ''] = id.split(':');
+    const p = CATALOG[pid];
+    if (!p || p.quote || !p.tiers?.[tier]) continue;
+    const t = p.tiers[tier];
+    const [e, snap] = validateConfig(pid, it.config);
+    if (Object.keys(e).length) errors.items[lid] = e;
+    lines.push({
+      lid, product_id: pid, product: p.name, campaign: campaignFor(pid), tier, tier_name: t.name,
+      pack_qty: t.qty, unit_label: p.label, packs: q, units: q * t.qty, pack_price: t.total,
+      unit_price: Math.round((t.total / t.qty) * 100) / 100, subtotal: q * t.total, config: snap,
+    });
+    subtotal += q * t.total * 100;
+  }
+  if (!lines.length) return { status: 400, body: { ok: false, error: 'Your cart is empty.' } };
+  if (Object.keys(errors.customer).length || Object.keys(errors.items).length) {
+    return { status: 422, body: { ok: false, error: 'Please fix the highlighted fields.', errors } };
+  }
+  return { lines, customer: { name, agency, phone, email, states }, subtotal: subtotal / 100 };
+}
+
+export function orderEmailText(o, payLabel = '', mode = '', forCustomer = false) {
+  const cu = o.customer;
+  let t = `${forCustomer ? '' : 'NEW ORDER '}Order ${o.order}\n\n`;
+  t += `CUSTOMER\n  Name: ${cu.name}\n  Agency: ${cu.agency}\n  Phone: ${cu.phone}\n  Email: ${cu.email}\n  Licensed states: ${cu.states.join(', ')}\n\n`;
+  t += 'PRODUCTS\n';
+  o.items.forEach((l, i) => {
+    t += `  ${i + 1}. ${l.product} [${l.campaign}] - ${l.tier_name}\n`
+      + `     ${l.packs} x ${l.pack_qty} ${l.unit_label} = ${l.units} ${l.unit_label} @ $${Number(l.unit_price).toFixed(2)} each\n`
+      + `     Subtotal: $${fmtMoney(l.subtotal)}\n`;
+    for (const r of l.meta || []) t += `       * ${r[0]}: ${r[1]}\n`;
+    for (const r of l.config) t += `       - ${r.label}: ${r.display}\n`;
+    t += '\n';
+  });
+  t += `Subtotal: $${fmtMoney(o.subtotal)}\nDiscounts: $${fmtMoney(o.discounts)}\nORDER TOTAL: $${fmtMoney(o.total)} USD\n`;
+  if (payLabel) t += `Payment method: ${payLabel}${mode === 'stripe' && !forCustomer ? ' (sent to Stripe - status becomes PAID only after Stripe confirms)' : ''}\n`;
+  t += `Payment status: ${String(o.payment_status).toUpperCase()}\n`;
+  return t;
+}
+
+export const ORDER_RE = /^CNX-[0-9]{6}-[A-Z0-9]{5}$/;
+
+export async function saveOrder(env, o) {
+  if (!env.STORE || !ORDER_RE.test(o.order)) return false;
+  await env.STORE.put(`order:${o.order}`, JSON.stringify(o), { metadata: { created: o.created } });
+  return true;
+}
+export async function loadOrder(env, id) {
+  if (!env.STORE || !ORDER_RE.test(String(id))) return null;
+  try { return JSON.parse((await env.STORE.get(`order:${id}`)) || 'null'); } catch { return null; }
+}
+export async function listOrders(env) {
+  if (!env.STORE) return [];
+  const keys = [];
+  let cursor;
+  do {
+    const r = await env.STORE.list({ prefix: 'order:', cursor });
+    keys.push(...r.keys.map((k) => k.name));
+    cursor = r.list_complete ? undefined : r.cursor;
+  } while (cursor && keys.length < 1000);
+  const out = [];
+  for (const k of keys) {
+    try { const o = JSON.parse((await env.STORE.get(k)) || 'null'); if (o) out.push(o); } catch { /* skip */ }
+  }
+  return out.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+}
+
+export function newOrderId(now = new Date()) {
+  const y = String(now.getUTCFullYear()).slice(2), m = String(now.getUTCMonth() + 1).padStart(2, '0'), d = String(now.getUTCDate()).padStart(2, '0');
+  return `CNX-${y}${m}${d}-${randomId(5)}`;
+}
+
+/* ------------------------------------------------------------------ Stripe */
+
+/** Flatten nested params to Stripe's form encoding (a[b][0][c]=x). */
+export function stripeForm(obj, prefix = '', out = new URLSearchParams()) {
+  for (const [k, v] of Object.entries(obj)) {
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (v && typeof v === 'object') stripeForm(v, key, out);
+    else if (v !== undefined && v !== null) out.append(key, String(v));
+  }
+  return out;
+}
+
+export async function createStripeSession(env, record) {
+  const base = siteUrl(env);
+  const params = {
+    mode: 'payment',
+    success_url: `${base}/checkout?paid=1&o=${record.order}`,
+    cancel_url: `${base}/checkout?cancelled=1`,
+    customer_email: record.customer.email,
+    client_reference_id: record.order,
+    metadata: { order: record.order, customer: record.customer.name },
+    payment_intent_data: { metadata: { order: record.order } },
+    line_items: record.items.map((l) => ({
+      quantity: l.packs,
+      price_data: { currency: CURRENCY, unit_amount: Math.round(l.pack_price * 100),
+        product_data: { name: `${l.product} - ${l.tier_name}`, description: `${l.pack_qty} ${l.unit_label}` } },
+    })),
+  };
+  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: stripeForm(params).toString(),
+  });
+  const d = await r.json().catch(() => ({}));
+  return r.ok && d.url ? { ok: true, url: d.url, id: d.id } : { ok: false, why: d?.error?.message || `HTTP ${r.status}` };
+}
+
+async function hmacHex(secret, msg) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Verify a Stripe-Signature header (t=...,v1=...) with a tolerance in seconds. */
+export async function verifyStripeSignature(payload, header, secret, tolerance = 600, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!secret || !payload || !header) return false;
+  let ts = '';
+  const v1 = [];
+  for (const part of String(header).split(',')) {
+    const [k, v] = part.trim().split('=', 2);
+    if (k === 't') ts = v;
+    if (k === 'v1' && v) v1.push(v);
+  }
+  if (!ts || !/^\d+$/.test(ts) || Math.abs(nowSec - Number(ts)) > tolerance || !v1.length) return false;
+  const expected = await hmacHex(secret, `${ts}.${payload}`);
+  return v1.some((s) => timingSafeEqual(expected, s));
+}
+export { hmacHex };

@@ -1,0 +1,18 @@
+{
+  "title": "Aged Insurance Leads by Budget | CallNexAI",
+  "description": "Choose your budget and insurance campaign to see aged lead packages with lead age, price per lead, quantity and total.",
+  "ogTitle": "Aged Insurance Leads by Budget | CallNexAI",
+  "ogDescription": "Choose your budget and insurance campaign to see aged lead packages with lead age, price per lead, quantity and total.",
+  "path": "/aged-leads",
+  "ogImage": "/assets/img/og.png",
+  "noindex": false,
+  "bodyAttrs": {
+    "data-scene": "bot",
+    "data-source": "website - aged leads",
+    "data-service": ""
+  },
+  "scripts": [
+    "/assets/js/aged.js"
+  ],
+  "jsonld": []
+}

@@ -1,0 +1,227 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { onRequestPost as sendPost } from '../functions/api/send.js';
+import { onRequestPost as orderPost } from '../functions/api/order.js';
+import { onRequestGet as packagesGet } from '../functions/api/packages.js';
+import { onRequestPost as hookPost } from '../functions/api/stripe-webhook.js';
+import { onRequestGet as adminGet, onRequestPost as adminPost, agedFromForm } from '../functions/admin.js';
+import { verifyStripeSignature, hmacHex, TEAM_EMAILS } from '../functions/_lib/core.js';
+import { TEAM_EMAILS as DATA_TEAM } from '../functions/_lib/data.js';
+import { makeEnv, jsonReq, req, CUSTOMER, CB, LT } from './helpers.js';
+
+let mails;
+beforeEach(() => {
+  mails = [];
+  vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+    if (String(url).startsWith('https://api.resend.com')) { mails.push(JSON.parse(init.body)); return new Response('{"id":"x"}', { status: 200 }); }
+    if (String(url).startsWith('https://api.stripe.com')) return new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), { status: 200 });
+    throw new Error(`unexpected fetch ${url}`);
+  }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const form = (o) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.append(k, v); return f; };
+
+describe('POST /api/send', () => {
+  it('emails the three team inboxes and keeps a KV backup', async () => {
+    const env = makeEnv();
+    const r = await sendPost({ env, request: req('/api/send', { method: 'POST', body: form({ name: 'Ann', email: 'ann@example.com', service: 'Medicare', package: 'fe-leads:pro' }) }) });
+    expect(await r.json()).toEqual({ ok: true });
+    expect(mails[0].to).toEqual(['Shaheerkhalid526@gmail.com', 'Rohail331@gmail.com', 'info@callnexai.com']);
+    expect(mails[0].reply_to).toBe('ann@example.com');
+    expect(mails[0].text).toContain('Final Expense Leads - Professional (100 leads, total $1,400, $14 per lead)');
+    expect([...env.STORE.m.keys()].some((k) => k.startsWith('log:lead:'))).toBe(true);
+  });
+  it('JSON body works (Nexa chat)', async () => {
+    const r = await sendPost({ env: makeEnv(), request: jsonReq('/api/send', { name: 'Bo', email: 'bo@example.com', source: 'Nexa chat' }) });
+    expect(r.status).toBe(200);
+  });
+  it('requires name and a valid email', async () => {
+    const r = await sendPost({ env: makeEnv(), request: jsonReq('/api/send', { name: 'Bo', email: 'bo@' }) });
+    expect(r.status).toBe(400); expect(mails).toHaveLength(0);
+  });
+  it('honeypot silently succeeds without email', async () => {
+    const r = await sendPost({ env: makeEnv(), request: jsonReq('/api/send', { name: 'Bot', email: 'b@example.com', website: 'spam.com' }) });
+    expect((await r.json()).ok).toBe(true); expect(mails).toHaveLength(0);
+  });
+  it('rate limit: 7th request in a minute is refused', async () => {
+    const env = makeEnv();
+    let last;
+    for (let i = 0; i < 7; i++) last = await sendPost({ env, request: jsonReq('/api/send', { name: 'A', email: 'a@example.com' }, { 'CF-Connecting-IP': '1.2.3.4' }) });
+    expect(last.status).toBe(429);
+  });
+  it('cross-origin posts are refused (CORS same-origin only)', async () => {
+    const r = await sendPost({ env: makeEnv(), request: jsonReq('/api/send', { name: 'A', email: 'a@example.com' }, { Origin: 'https://evil.example' }) });
+    expect(r.status).toBe(403);
+  });
+  it('oversized bodies are refused', async () => {
+    const r = await sendPost({ env: makeEnv(), request: jsonReq('/api/send', { name: 'A', email: 'a@example.com', message: 'x'.repeat(70000) }) });
+    expect(r.status).toBe(413);
+  });
+  it('still succeeds (saved to KV) when email delivery fails', async () => {
+    const r = await sendPost({ env: makeEnv({ RESEND_API_KEY: '' }), request: jsonReq('/api/send', { name: 'A', email: 'a@example.com' }) });
+    expect(r.status).toBe(200);
+  });
+  it('team list default matches the brief', () => {
+    expect(DATA_TEAM).toEqual(['Shaheerkhalid526@gmail.com', 'Rohail331@gmail.com', 'info@callnexai.com']);
+    expect(TEAM_EMAILS).toBeUndefined();
+  });
+});
+
+describe('POST /api/order', () => {
+  const body = { customer: CUSTOMER, method: 'invoice', items: [{ lid: 'a', id: 'fe-leads:pro', q: 1, config: CB }, { lid: 'b', id: 'aged:ma:31-60:shared', b: 750, config: CB }] };
+
+  it('11. order placed: saved unpaid in KV, team + customer emailed, server totals', async () => {
+    const env = makeEnv();
+    const r = await orderPost({ env, request: jsonReq('/api/order', body) });
+    const d = await r.json();
+    expect(d.ok).toBe(true); expect(d.order).toMatch(/^CNX-\d{6}-[A-Z0-9]{5}$/); expect(d.total).toBe(1400 + 750);
+    const saved = JSON.parse(await env.STORE.get(`order:${d.order}`));
+    expect(saved.payment_status).toBe('unpaid');
+    expect(saved.items[1].meta).toContainEqual(['Selected budget', '$750']);
+    expect(mails.map((m) => m.to)).toEqual([['Shaheerkhalid526@gmail.com', 'Rohail331@gmail.com', 'info@callnexai.com'], ['jane@example.com']]);
+    expect(mails[0].text).toContain('ORDER TOTAL: $2,150 USD');
+  });
+  it('card + Stripe key creates a Checkout session but does NOT mark paid', async () => {
+    const env = makeEnv({ STRIPE_SECRET_KEY: 'sk_test_x' });
+    const d = await (await orderPost({ env, request: jsonReq('/api/order', { ...body, method: 'card' }) })).json();
+    expect(d.mode).toBe('stripe'); expect(d.redirect).toContain('checkout.stripe.com');
+    const saved = JSON.parse(await env.STORE.get(`order:${d.order}`));
+    expect(saved.payment_status).toBe('unpaid');
+    const stripeCall = fetch.mock.calls.find(([u]) => String(u).includes('stripe'));
+    const params = new URLSearchParams(stripeCall[1].body);
+    expect(params.get('line_items[0][price_data][unit_amount]')).toBe('140000');
+    expect(params.get('line_items[1][price_data][unit_amount]')).toBe('75000');
+  });
+  it('a "paid" flag from the browser is ignored', async () => {
+    const env = makeEnv();
+    const d = await (await orderPost({ env, request: jsonReq('/api/order', { ...body, payment_status: 'paid', paid: true }) })).json();
+    expect(JSON.parse(await env.STORE.get(`order:${d.order}`)).payment_status).toBe('unpaid');
+  });
+  it('validation errors return 422 with per-line errors', async () => {
+    const r = await orderPost({ env: makeEnv(), request: jsonReq('/api/order', { customer: CUSTOMER, items: [{ lid: 'a', id: 'fe-lt:pro', config: {} }] }) });
+    expect(r.status).toBe(422); expect((await r.json()).errors.items.a.primary_phone).toBeTruthy();
+  });
+  it('admin "limited" aged stock blocks the order', async () => {
+    const env = makeEnv();
+    await env.STORE.put('aged', JSON.stringify({ services: { ma: { ages: { '31-60': { shared: { stock: 10 } } } } } }));
+    const r = await orderPost({ env, request: jsonReq('/api/order', body) });
+    expect(r.status).toBe(409); expect((await r.json()).error).toContain('only 10 leads left');
+  });
+});
+
+describe('GET /api/packages', () => {
+  it('returns catalog, forms, states and aged config without secrets', async () => {
+    const env = makeEnv({ STRIPE_SECRET_KEY: 'sk_live_SECRET' });
+    const r = await packagesGet({ env });
+    const txt = await r.text();
+    expect(txt).not.toContain('SECRET'); expect(txt).not.toContain('test-admin-key');
+    const d = JSON.parse(txt);
+    expect(d.products).toHaveLength(11); expect(Object.keys(d.states)).toHaveLength(50);
+    expect(d.aged.budgets).toEqual([200, 500, 750, 1000]); expect(d.map.aged).toBe('callback');
+  });
+});
+
+describe('Stripe webhook', () => {
+  const secret = 'whsec_test';
+  const signed = async (payload, t = Math.floor(Date.now() / 1000), s = secret) => `t=${t},v1=${await hmacHex(s, `${t}.${payload}`)}`;
+
+  it('signature: valid, wrong secret, expired (>600 s), tampered payload', async () => {
+    const p = '{"a":1}', now = 1_800_000_000;
+    expect(await verifyStripeSignature(p, await signed(p, now), secret, 600, now + 599)).toBe(true);
+    expect(await verifyStripeSignature(p, await signed(p, now, 'whsec_other'), secret, 600, now)).toBe(false);
+    expect(await verifyStripeSignature(p, await signed(p, now), secret, 600, now + 601)).toBe(false);
+    expect(await verifyStripeSignature('{"a":2}', await signed(p, now), secret, 600, now)).toBe(false);
+    expect(await verifyStripeSignature(p, 'garbage', secret, 600, now)).toBe(false);
+  });
+
+  it('marks the order paid only with a valid signature and payment_status=paid', async () => {
+    const env = makeEnv({ STRIPE_WEBHOOK_SECRET: secret });
+    const d = await (await orderPost({ env, request: jsonReq('/api/order', { customer: CUSTOMER, items: [{ lid: 'a', id: 'fe-lt:starter', config: LT }] }) })).json();
+    const ev = (status) => JSON.stringify({ type: 'checkout.session.completed', data: { object: { client_reference_id: d.order, payment_status: status, amount_total: 45000 } } });
+    const hook = async (payload, sig) => hookPost({ env, request: req('/api/stripe-webhook', { method: 'POST', headers: { 'Stripe-Signature': sig }, body: payload }) });
+
+    expect((await hook(ev('paid'), 't=1,v1=00')).status).toBe(400);
+    expect(JSON.parse(await env.STORE.get(`order:${d.order}`)).payment_status).toBe('unpaid');
+
+    expect((await hook(ev('unpaid'), await signed(ev('unpaid')))).status).toBe(200);
+    expect(JSON.parse(await env.STORE.get(`order:${d.order}`)).payment_status).toBe('unpaid');
+
+    expect((await hook(ev('paid'), await signed(ev('paid')))).status).toBe(200);
+    const o = JSON.parse(await env.STORE.get(`order:${d.order}`));
+    expect(o).toMatchObject({ payment_status: 'paid', order_status: 'processing', stripe_amount: 450 });
+    expect(mails.at(-1).subject).toContain(`PAID: order ${d.order}`);
+  });
+
+  it('is refused when the secret is not configured', async () => {
+    const r = await hookPost({ env: makeEnv(), request: req('/api/stripe-webhook', { method: 'POST', headers: { 'Stripe-Signature': 't=1,v1=a' }, body: '{}' }) });
+    expect(r.status).toBe(400);
+  });
+});
+
+describe('/admin auth', () => {
+  const cookieFrom = (r) => (r.headers.get('Set-Cookie') || '').split(';')[0];
+  const login = async (env, key) => adminPost({ env, request: req('/admin', { method: 'POST', body: form({ action: 'login', key }) }) });
+
+  it('shows the login form without a session', async () => {
+    const r = await adminGet({ env: makeEnv(), request: req('/admin') });
+    const t = await r.text();
+    expect(t).toContain('name="key"'); expect(t).not.toContain('Orders (');
+    expect(r.headers.get('X-Robots-Tag')).toContain('noindex');
+  });
+  it('wrong key is refused; forged cookie is refused', async () => {
+    const env = makeEnv();
+    expect((await login(env, 'nope')).status).toBe(401);
+    const r = await adminGet({ env, request: req('/admin', { headers: { Cookie: `cnxadmin=9999999999.${'a'.repeat(64)}` } }) });
+    expect(await r.text()).toContain('name="key"');
+  });
+  it('correct key sets an HttpOnly Secure cookie that opens the dashboard', async () => {
+    const env = makeEnv();
+    const r = await login(env, 'test-admin-key');
+    expect(r.status).toBe(303);
+    expect(r.headers.get('Set-Cookie')).toMatch(/HttpOnly; Secure; SameSite=Strict/);
+    const page = await (await adminGet({ env, request: req('/admin', { headers: { Cookie: cookieFrom(r) } }) })).text();
+    expect(page).toContain('Orders (0)');
+  });
+  it('login is rate limited', async () => {
+    const env = makeEnv();
+    let r;
+    for (let i = 0; i < 9; i++) r = await login(env, 'nope');
+    expect(r.status).toBe(429);
+  });
+  it('status update needs CSRF; admin can mark paid; output is HTML-escaped', async () => {
+    const env = makeEnv();
+    const d = await (await orderPost({ env, request: jsonReq('/api/order', { customer: { ...CUSTOMER, agency: 'Acme"><svg onload=alert(1)' }, items: [{ lid: 'a', id: 'fe-leads:starter', config: CB }] }) })).json();
+    const cookie = cookieFrom(await login(env, 'test-admin-key'));
+    const page = await (await adminGet({ env, request: req('/admin', { headers: { Cookie: cookie } }) })).text();
+    expect(page).not.toContain('<svg onload'); expect(page).toContain('Acme&quot;&gt;&lt;svg onload=alert(1)');
+    const csrf = page.match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+
+    const noCsrf = await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'update', order: d.order, payment_status: 'paid' }) }) });
+    expect(noCsrf.status).toBe(403);
+    expect(JSON.parse(await env.STORE.get(`order:${d.order}`)).payment_status).toBe('unpaid');
+
+    const ok = await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'update', csrf, order: d.order, payment_status: 'paid', order_status: 'fulfilled' }) }) });
+    expect(ok.status).toBe(303);
+    expect(JSON.parse(await env.STORE.get(`order:${d.order}`))).toMatchObject({ payment_status: 'paid', order_status: 'fulfilled', marked_paid_by: 'admin' });
+  });
+  it('aged settings form saves to KV and is used by the site', async () => {
+    const env = makeEnv();
+    const cookie = cookieFrom(await login(env, 'test-admin-key'));
+    const page = await (await adminGet({ env, request: req('/admin?tab=aged', { headers: { Cookie: cookie } }) })).text();
+    const csrf = page.match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+    const fields = { action: 'aged_save', csrf, min_order: '200', budgets: '200, 500, 750, 1000', s_fe_on: 'on', a_fe_7_30_on: 'on', a_fe_7_30_sp: '8', a_fe_7_30_ep: '12', a_fe_7_30_es: '30', a_fe_7_30_sold: 'never_sold' };
+    await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form(fields) }) });
+    const d = await (await packagesGet({ env })).json();
+    expect(Object.keys(d.aged.services)).toEqual(['fe']);
+    expect(d.aged.services.fe.ages).toHaveLength(1);
+    expect(d.aged.services.fe.ages[0]).toMatchObject({ sold_before: 'never_sold', dist: { shared: { cents: 800, max: null }, exclusive: { cents: 1200, max: 30 } } });
+  });
+  it('agedFromForm ignores bad numbers and budgets below the minimum', () => {
+    const o = agedFromForm({ min_order: '300', budgets: '100, 500, abc, 500', a_fe_7_30_sp: '-5', a_fe_7_30_ss: '1.5' });
+    expect(o.budgets).toEqual([500]);
+    expect(o.services.fe.ages['7-30'].shared).toEqual({ price: null, stock: null });
+  });
+  it('admin returns 503 when ADMIN_KEY is not set', async () => {
+    expect((await adminGet({ env: makeEnv({ ADMIN_KEY: '' }), request: req('/admin') })).status).toBe(503);
+  });
+});

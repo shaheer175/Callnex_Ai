@@ -1,0 +1,89 @@
+{
+  "title": "Final Expense Leads & Live Transfers for Agents | CallNexAI",
+  "description": "Final expense insurance lead generation and live transfers for licensed agents. Understand policy types, funeral costs and how CallNexAI connects you with families who want simple, affordable coverage.",
+  "ogTitle": "Final Expense Leads & Live Transfers for Agents | CallNexAI",
+  "ogDescription": "Final expense insurance lead generation and live transfers for licensed agents. Understand policy types, funeral costs and how CallNexAI connects you with families who want simple, affordable coverage.",
+  "path": "/final-expense",
+  "ogImage": "/assets/img/og-final-expense.jpg",
+  "noindex": false,
+  "bodyAttrs": {
+    "data-scene": "heart",
+    "data-source": "website - Final Expense page",
+    "data-service": "Final Expense"
+  },
+  "scripts": [],
+  "jsonld": [
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is final expense the same as burial insurance?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "They are generally the same thing. Both usually refer to small whole life policies intended to pay for funeral costs and other final expenses, and the benefit can be used by the beneficiary however they choose."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much coverage do people usually buy?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It depends on the carrier and the person. Coverage amounts commonly range from a few thousand dollars to about $25,000 or more, based on budget and goals."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do you provide leads or live transfers?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Both. Leads are contact details your team follows up on, and live transfers connect an interested person to your agent right away. Packages cover both."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can campaigns focus on particular states?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. We scope campaigns by state, age and call hours, subject to the licenses and carrier appointments your agents hold."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are the leads exclusive or guaranteed to close?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "We do not promise outcomes. Results depend on your team, product and follow-up. We focus on connecting you with interested people and being transparent about how campaigns perform."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get started?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the form below. Tell us your states, carriers and capacity, and we will recommend the right package."
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://callnexai.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Final Expense",
+          "item": "https://callnexai.com/final-expense"
+        }
+      ]
+    }
+  ]
+}

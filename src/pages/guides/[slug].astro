@@ -1,0 +1,100 @@
+---
+import ContentPage from '../../layouts/ContentPage.astro';
+import { GUIDES } from '../../content/guides.js';
+import { SITE, AUTHOR } from '../../lib/seo.js';
+
+export function getStaticPaths() {
+  return GUIDES.map((g) => ({ params: { slug: g.slug }, props: { g } }));
+}
+const { g } = Astro.props;
+const path = `/guides/${g.slug}`;
+const url = SITE + path;
+const nice = new Date(g.reviewed + 'T12:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const others = GUIDES.filter((x) => x.slug !== g.slug);
+
+const meta = {
+  title: `${g.title} | CallNexAI`,
+  description: g.description,
+  path,
+  pageType: 'Article',
+  lastReviewed: g.reviewed,
+  jsonld: [
+    {
+      '@type': 'Article',
+      '@id': `${url}#article`,
+      headline: g.title,
+      description: g.description,
+      author: AUTHOR,
+      publisher: { '@id': `${SITE}/#organization` },
+      datePublished: g.reviewed,
+      dateModified: g.reviewed,
+      mainEntityOfPage: { '@id': `${url}#webpage` },
+      image: `${SITE}/assets/img/og.png`,
+      inLanguage: 'en-US',
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${url}#faq`,
+      mainEntity: g.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE}/guides` },
+        { '@type': 'ListItem', position: 3, name: g.short, item: url },
+      ],
+    },
+  ],
+};
+---
+<ContentPage meta={meta}>
+  <article class="section guide">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><a href="/guides">Guides</a><i>/</i><span aria-current="page">{g.short}</span></nav>
+      <p class="kicker">Guide</p>
+      <h1>{g.title}</h1>
+      <div class="guide-meta">
+        <span>By <b>CallNexAI Editorial Team</b></span>
+        <span>Last reviewed: <time datetime={g.reviewed}><b>{nice}</b></time></span>
+        <span>Related: <a href={g.vertical.href}>{g.vertical.label}</a></span>
+      </div>
+
+      <div class="answer-box panel">
+        <p class="kicker">Quick answer</p>
+        <h2>{g.question}</h2>
+        <p>{g.answer}</p>
+      </div>
+
+      <div class="prose" set:html={g.sections} />
+
+      <section class="prose" aria-labelledby="faqh">
+        <h2 id="faqh">Frequently asked questions</h2>
+      </section>
+      <div class="faq">
+        {g.faq.map((f) => (
+          <details><summary>{f.q}</summary><div class="ans">{f.a}</div></details>
+        ))}
+      </div>
+
+      <div class="guide-cta">
+        <a class="btn" href="/#contact">Book an Appointment <span aria-hidden="true">&rarr;</span></a>
+        <a class="btn btn-ghost" href="/packages">View Packages</a>
+      </div>
+
+      {g.sources.length > 0 && (
+        <section class="prose" aria-labelledby="srch">
+          <h2 id="srch">Sources</h2>
+          <ul>{g.sources.map(([t, u]) => <li><a href={u} target="_blank" rel="noopener noreferrer">{t}</a></li>)}</ul>
+        </section>
+      )}
+
+      <section class="prose" aria-labelledby="moreh">
+        <h2 id="moreh">More guides</h2>
+        <ul>{others.map((o) => <li><a href={`/guides/${o.slug}`}>{o.title}</a></li>)}</ul>
+      </section>
+
+      <p class="guide-note">This guide is educational and is not legal, tax or insurance advice. CallNexAI is a lead generation and customer connection provider, not an insurance carrier or agency, and is not affiliated with the U.S. government or the federal Medicare program. Confirm rules with official sources, your carriers and counsel.</p>
+    </div>
+  </article>
+</ContentPage>

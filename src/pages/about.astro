@@ -1,0 +1,49 @@
+---
+import ContentPage from '../layouts/ContentPage.astro';
+import { ORG, SITE } from '../lib/seo.js';
+
+const meta = {
+  title: 'About CallNexAI | Lead Generation for Licensed Insurance Agents',
+  description: 'CallNexAI is a US lead-generation and call-center partner for licensed insurance agents and agencies. Learn what we do, who we work with and how to reach us.',
+  path: '/about',
+  pageType: 'AboutPage',
+  jsonld: [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: 'About', item: `${SITE}/about` },
+      ],
+    },
+  ],
+};
+---
+<ContentPage meta={meta}>
+  <section class="section guide">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><span aria-current="page">About</span></nav>
+      <p class="kicker">About</p>
+      <h1>About <span class="grad">CallNexAI</span></h1>
+      <div class="answer-box panel">
+        <p class="kicker">In short</p>
+        <h2>Who is CallNexAI?</h2>
+        <p>{ORG.description}</p>
+      </div>
+      <div class="prose">
+        <h2>What we do</h2>
+        <ul>
+          <li><b>Callback leads</b> for Final Expense, Medicare, ACA, Mortgage Protection and IUL.</li>
+          <li><b>Live transfers</b>, where an interested caller is connected to your licensed agent in real time.</li>
+          <li><b>Pre-closed final expense applications</b> for the carriers you write with.</li>
+          <li><b>Aged leads</b> you can buy by budget on the <a href="/aged-leads">aged leads page</a>.</li>
+        </ul>
+        <h2>Who we work with</h2>
+        <p>We work with licensed insurance agents and agencies in the United States. We do not sell insurance to consumers, and we are not an insurance carrier, agency, government agency or marketplace.</p>
+        <h2>Contact</h2>
+        <p>Email <a href={`mailto:${ORG.email}`}>{ORG.email}</a> or <a href="/#contact">book an appointment</a>. Package options are on the <a href="/packages">packages page</a>, and our <a href="/guides">guides</a> explain lead types and enrollment periods.</p>
+        <h2>Editorial policy</h2>
+        <p>Our guides are written and reviewed by the CallNexAI Editorial Team. Each guide shows the date it was last reviewed and links to official sources where rules apply. We only publish facts and figures we can verify, with sources linked.</p>
+      </div>
+    </div>
+  </section>
+</ContentPage>

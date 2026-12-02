@@ -1,0 +1,68 @@
+/*
+ * Single source of truth for entity data (GEO / AEO): name, URL, logo, email, area served, social profiles.
+ * Keep it identical to public/llms.txt and public/assets/js/social.js.
+ * Add LinkedIn / WhatsApp to SAME_AS once the owner supplies the links.
+ */
+export const SITE = 'https://callnexai.com';
+
+export const SAME_AS = [
+  'https://www.instagram.com/callnex_ai',
+  'https://www.facebook.com/share/1JSLQNkZBr/',
+];
+
+export const ORG = {
+  name: 'CallNexAI',
+  url: SITE,
+  email: 'info@callnexai.com',
+  logo: `${SITE}/assets/img/logo.png`,
+  slogan: 'Smarter Connections. Better Opportunities.',
+  description:
+    'CallNexAI is a US lead-generation and call-center partner for licensed insurance agents and agencies, providing leads, live transfers, pre-closed final expense applications and aged leads for Final Expense, Medicare, ACA, Mortgage Protection and IUL. CallNexAI is not an insurance carrier or agency.',
+};
+
+export const AUTHOR = { '@type': 'Organization', name: 'CallNexAI Editorial Team', url: `${SITE}/about` };
+
+export function orgJsonLd() {
+  return {
+    '@type': 'Organization',
+    '@id': `${SITE}/#organization`,
+    name: ORG.name,
+    url: ORG.url,
+    logo: { '@type': 'ImageObject', url: ORG.logo },
+    email: ORG.email,
+    slogan: ORG.slogan,
+    description: ORG.description,
+    areaServed: { '@type': 'Country', name: 'United States' },
+    knowsAbout: ['Final expense insurance leads', 'Medicare leads', 'ACA health insurance leads', 'Mortgage protection leads',
+      'Indexed universal life leads', 'Insurance live transfers', 'Aged insurance leads'],
+    contactPoint: [{ '@type': 'ContactPoint', contactType: 'sales', email: ORG.email, areaServed: 'US', availableLanguage: ['English'] }],
+    sameAs: SAME_AS,
+  };
+}
+
+export function websiteJsonLd() {
+  return {
+    '@type': 'WebSite',
+    '@id': `${SITE}/#website`,
+    url: `${SITE}/`,
+    name: ORG.name,
+    inLanguage: 'en-US',
+    publisher: { '@id': `${SITE}/#organization` },
+  };
+}
+
+export function webPageJsonLd({ url, name, description, type, dateModified }) {
+  const page = {
+    '@type': type === 'Article' ? 'WebPage' : (type || 'WebPage'),
+    '@id': `${url}#webpage`,
+    url,
+    name,
+    description,
+    inLanguage: 'en-US',
+    isPartOf: { '@id': `${SITE}/#website` },
+    about: { '@id': `${SITE}/#organization` },
+    speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1', '.answer-box'] },
+  };
+  if (dateModified) page.dateModified = dateModified;
+  return page;
+}

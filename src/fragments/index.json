@@ -1,0 +1,23 @@
+{
+  "title": "CallNexAI | Smarter Connections. Better Opportunities.",
+  "description": "CallNexAI delivers quality leads and live transfers for insurance professionals: Final Expense, Medicare, ACA, Mortgage Protection and IUL.",
+  "ogTitle": "CallNexAI | Smarter Connections. Better Opportunities.",
+  "ogDescription": "Quality leads and live transfers for Final Expense, Medicare, ACA, Mortgage Protection and IUL professionals.",
+  "path": "/",
+  "ogImage": "/assets/img/og.png",
+  "noindex": false,
+  "bodyAttrs": {
+    "data-scene": "bot"
+  },
+  "scripts": [],
+  "jsonld": [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "CallNexAI",
+      "url": "https://callnexai.com",
+      "email": "info@callnexai.com",
+      "description": "Lead generation and customer connection solutions for insurance professionals."
+    }
+  ]
+}
