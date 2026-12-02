@@ -3,7 +3,7 @@
  * Shared page shell: <head> SEO meta, JSON-LD, fonts, CSS, and the site scripts.
  * Each page passes its meta (src/fragments/<page>.json) and its body markup.
  */
-import { ORG, SITE, orgJsonLd, websiteJsonLd, webPageJsonLd } from '../lib/seo.js';
+import { ORG, SITE, orgJsonLd, websiteJsonLd, webPageJsonLd, serviceJsonLd } from '../lib/seo.js';
 
 const { meta, body = '' } = Astro.props;
 const path = meta.path || '/';
@@ -14,12 +14,13 @@ const scripts = meta.scripts || [];
 
 const graph = [orgJsonLd(), websiteJsonLd()];
 if (!meta.noindex) graph.push(webPageJsonLd({ url, name: meta.title, description: meta.description, type: meta.pageType, dateModified: meta.lastReviewed }));
+if (meta.service) graph.push(serviceJsonLd({ url, ...meta.service }));
 const pageLd = (meta.jsonld || []).map((b) => {
   const { ['@context']: _c, ...rest } = b;
   return rest;
 });
 const ld = { '@context': 'https://schema.org', '@graph': [...graph, ...pageLd] };
-const v = 'v11';
+const v = 'v12';
 ---
 <!doctype html>
 <html lang="en-US">

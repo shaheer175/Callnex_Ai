@@ -5,9 +5,12 @@
  * When you edit a guide, update `reviewed`.
  */
 
-export const GUIDES = [
+import { MORE_GUIDES } from './guides-more.js';
+
+const BASE_GUIDES = [
   {
     slug: 'medicare-enrollment-periods-explained',
+    topic: 'Medicare',
     title: 'Medicare Enrollment Periods Explained for Agents',
     short: 'Medicare enrollment periods explained',
     description: 'A plain-English guide to Medicare enrollment periods: IEP, AEP, Medicare Advantage OEP, the General Enrollment Period, SEPs and Medigap open enrollment, and what each means for licensed agents.',
@@ -72,6 +75,7 @@ export const GUIDES = [
   },
   {
     slug: 'final-expense-leads-vs-live-transfers',
+    topic: 'Lead types',
     title: 'Final Expense Leads vs Live Transfers: Which Fits Your Agency?',
     short: 'Final expense leads vs live transfers',
     description: 'Compare final expense callback leads, live transfers and pre-closed applications: how each works, what your team needs, and how to choose the right mix for your agency.',
@@ -126,6 +130,7 @@ export const GUIDES = [
   },
   {
     slug: 'what-are-aged-insurance-leads',
+    topic: 'Lead types',
     title: 'What Are Aged Insurance Leads? A Practical Guide for Agents',
     short: 'What are aged insurance leads?',
     description: 'What aged insurance leads are, how lead age affects price and contact rates, the difference between shared and exclusive, previously sold vs never sold, and how to work aged leads.',
@@ -168,6 +173,7 @@ export const GUIDES = [
   },
   {
     slug: 'how-to-compare-insurance-lead-types',
+    topic: 'Lead types',
     title: 'How to Compare Insurance Lead Types: Leads, Transfers and Aged',
     short: 'How to compare lead types',
     description: 'A framework for comparing insurance lead types: callback leads, live transfers, pre-closed applications and aged leads, with the metrics that matter and questions to ask any lead vendor.',
@@ -222,5 +228,10 @@ export const GUIDES = [
     sources: [],
   },
 ];
+
+export const GUIDES = [...BASE_GUIDES, ...MORE_GUIDES];
+
+/* Topic order on /guides. */
+export const TOPICS = ['Lead types', 'Working leads', 'Medicare', 'Final expense', 'ACA', 'Mortgage protection', 'IUL'];
 
 export const guideBySlug = (slug) => GUIDES.find((g) => g.slug === slug);
