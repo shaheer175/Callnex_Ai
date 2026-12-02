@@ -1,11 +1,14 @@
 /*
  * /admin - CallNexAI admin (port of admin.php).
  *  Login with the ADMIN_KEY secret. Session = signed HttpOnly cookie (8 h). Every POST carries a CSRF token.
- *  Orders tab: every order with each line's own configuration, order/payment status updates.
+ *  Orders: pipeline Pending -> Active (admin confirms payment received + work started) -> Delivered (admin completes).
+ *          Tabs per status, search, full order details and a timestamped status history.
+ *  Appointments: requests from the appointment forms + chat assistant, New -> Contacted -> Closed, with search.
  *  Aged leads tab: prices (shared / exclusive), stock, previously-sold, states, on/off, budgets, min order -> KV key "aged".
  */
 import { AGED_DEFAULT } from './_lib/data.js';
-import { h, fmtMoney, clean, hmacHex, timingSafeEqual, rateLimit, agedCfg, listOrders, loadOrder, saveOrder, readBody } from './_lib/core.js';
+import { h, fmtMoney, clean, hmacHex, timingSafeEqual, rateLimit, agedCfg, listOrders, loadOrder, saveOrder, readBody,
+  ORDER_STAGES, orderStage, setOrderStage, APPT_STAGES, listAppts, loadAppt, saveAppt } from './_lib/core.js';
 
 const COOKIE = 'cnxadmin';
 const TTL = 8 * 3600;
@@ -54,6 +57,13 @@ button{background:var(--mint);color:#04241a;font-weight:700;cursor:pointer;borde
 .tot{display:flex;justify-content:flex-end;gap:18px;margin-top:8px;color:var(--mut)}.tot b{color:var(--txt)}
 table.ag{border-collapse:collapse;margin-top:10px;font-size:13px}table.ag th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-align:left;padding:6px 8px}table.ag td{padding:5px 8px;border-top:1px solid var(--line)}table.ag input[type=text],input[type=number]{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#06170f;color:var(--txt);font:inherit}
 pre{white-space:pre-wrap;font-size:12px;color:var(--mut)}
+h2{font-size:20px;margin:6px 0 12px}.mut{color:var(--mut)}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.nav a{padding:7px 12px;border-radius:10px;text-decoration:none;border:1px solid transparent}.nav a.on{border-color:var(--line);background:var(--card);color:var(--txt);font-weight:700}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs a{padding:8px 14px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--txt);font-weight:600}.tabs a span{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:999px;background:rgba(113,232,189,.15);color:var(--mint);font-size:12px;text-align:center}.tabs a.on{background:var(--mint);color:#04241a}.tabs a.on span{background:#04241a;color:var(--mint)}
+form.search{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}form.search input{flex:1 1 260px;min-width:0;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#06170f;color:var(--txt)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}button.ghost{background:transparent;color:var(--mint);border:1px solid var(--line)}
+.st-pending,.st-new{background:rgba(255,190,80,.14);border-color:rgba(255,190,80,.5);color:#ffd78a}.st-active,.st-contacted{background:rgba(80,170,255,.16);border-color:rgba(80,170,255,.5);color:#a9d4ff}.st-delivered,.st-closed{background:rgba(19,189,134,.25)}.st-cancelled{background:rgba(255,90,90,.14);border-color:rgba(255,90,90,.45);color:#ffb3b3}
+ol.tl{margin:0;padding-left:20px}ol.tl li{margin:2px 0}ol.tl span{color:var(--mut);font-size:13px}
 </style></head><body><div class="wrap">${body}</div></body></html>`, {
     status,
     headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', ...extra },
@@ -73,22 +83,65 @@ ${msg ? `<div class="msg">${h(msg)}</div>` : ''}
 </form>`, status);
 }
 
-function ordersPage(orders, csrf, msg, errs = []) {
-  const revenue = orders.filter((o) => o.payment_status === 'paid').reduce((s, o) => s + Number(o.total || 0), 0);
-  const list = orders.map((o) => {
-    const cu = o.customer || {};
-    const items = (o.items || []).map((l, i) => `<div class="item">
+const STAGE_LABEL = { pending: 'Pending', active: 'Active', delivered: 'Delivered', cancelled: 'Cancelled', all: 'All' };
+const STAGE_HELP = {
+  pending: 'New orders wait here until you confirm that payment is received and the order has started.',
+  active: 'Payment received and work started. Click Complete when the order is fully delivered.',
+  delivered: 'Finished orders.',
+  cancelled: 'Orders you cancelled.',
+  all: 'Every order.',
+};
+const APPT_LABEL = { new: 'New', contacted: 'Contacted', closed: 'Closed', all: 'All' };
+const when = (t) => (t ? `${String(t).slice(0, 10)} ${String(t).slice(11, 16)} UTC` : '');
+
+function nav(active, csrf) {
+  const a = (tab, label) => `<a href="/admin?tab=${tab}"${active === tab ? ' class="on" aria-current="page"' : ''}>${label}</a>`;
+  return `<div class="top"><h1>CallNexAI Admin</h1>
+  <nav class="nav">${a('orders', 'Orders')}${a('appointments', 'Appointments')}${a('aged', 'Aged leads')}
+  <form method="post" style="display:inline"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf" value="${h(csrf)}"><button type="submit" class="ghost">Sign out</button></form></nav></div>`;
+}
+
+function tabsAndSearch(tab, labels, counts, cur, q) {
+  const tabs = Object.keys(labels).map((s) => `<a href="/admin?tab=${tab}&amp;status=${s}${q ? `&amp;q=${encodeURIComponent(q)}` : ''}"${cur === s ? ' class="on" aria-current="page"' : ''}>${labels[s]} <span>${counts[s] ?? 0}</span></a>`).join('');
+  return `<div class="tabs">${tabs}</div>
+  <form class="search" method="get" action="/admin" role="search"><input type="hidden" name="tab" value="${tab}"><input type="hidden" name="status" value="${h(cur)}">
+  <input type="search" name="q" value="${h(q)}" placeholder="Search name, agency, email, phone, order number or product" aria-label="Search"><button type="submit">Search</button>${q ? ` <a href="/admin?tab=${tab}&amp;status=${h(cur)}">Clear</a>` : ''}</form>`;
+}
+
+const matches = (q, parts) => !q || parts.join(' ').toLowerCase().includes(q.toLowerCase());
+
+function stageBtn(csrf, o, to, label, cls = '') {
+  return `<form method="post" style="display:inline"><input type="hidden" name="action" value="stage"><input type="hidden" name="csrf" value="${h(csrf)}"><input type="hidden" name="order" value="${h(o.order)}"><input type="hidden" name="to" value="${to}"><button type="submit"${cls ? ` class="${cls}"` : ''}>${label}</button></form>`;
+}
+
+function timeline(o) {
+  const hist = Array.isArray(o.history) && o.history.length ? o.history : [{ status: 'pending', at: o.created, by: 'website' }];
+  return `<ol class="tl">${hist.map((e) => `<li><b>${h(STAGE_LABEL[LEGACY[e.status] || e.status] || e.status)}</b> <span>${h(when(e.at))}${e.by ? ` · ${h(e.by)}` : ''}</span></li>`).join('')}</ol>`;
+}
+const LEGACY = { new: 'pending', processing: 'active', fulfilled: 'delivered' };
+
+function orderCard(o, csrf) {
+  const cu = o.customer || {};
+  const st = orderStage(o);
+  const items = (o.items || []).map((l, i) => `<div class="item">
       <h4>${i + 1}. ${h(l.product)} <small>· ${h(l.campaign)} · ${h(l.tier_name)}</small></h4>
       <small>${Number(l.packs)} × ${Number(l.pack_qty)} ${h(l.unit_label)} = ${Number(l.units)} ${h(l.unit_label)} @ $${Number(l.unit_price).toFixed(2)} each · subtotal <b>$${fmtMoney(l.subtotal)}</b></small>
       ${(l.meta || []).length ? `<div class="cfg">${l.meta.map((r) => `<div><span>${h(r[0])}</span>${h(r[1])}</div>`).join('')}</div>` : ''}
       <div class="cfg">${(l.config || []).map((r) => `<div><span>${h(r.label)}</span>${h(r.display)}</div>`).join('')}</div>
     </div>`).join('');
-    const opt = (list, cur) => list.map((s) => `<option${cur === s ? ' selected' : ''}>${s}</option>`).join('');
-    return `<details class="card">
+  const actions = {
+    pending: stageBtn(csrf, o, 'active', 'Confirm: payment received, start order') + stageBtn(csrf, o, 'cancelled', 'Cancel order', 'ghost'),
+    active: stageBtn(csrf, o, 'delivered', 'Complete: mark delivered') + stageBtn(csrf, o, 'pending', 'Move back to Pending', 'ghost'),
+    delivered: stageBtn(csrf, o, 'active', 'Reopen as Active', 'ghost'),
+    cancelled: stageBtn(csrf, o, 'pending', 'Restore to Pending', 'ghost'),
+  }[st];
+  const opt = (list, cur) => list.map((s) => `<option${cur === s ? ' selected' : ''}>${s}</option>`).join('');
+  return `<details class="card">
     <summary><b>${h(o.order)}</b><span>${h(cu.name)} · ${h(cu.agency)}</span>
-      <span class="pill ${h(o.payment_status)}">${h(o.payment_status)}</span><span class="pill">${h(o.order_status)}</span>
-      <span class="sp">$${fmtMoney(o.total)}</span></summary>
+      <span class="pill st-${st}">${STAGE_LABEL[st]}</span><span class="pill ${h(o.payment_status)}">${h(o.payment_status)}</span>
+      <small class="mut">${h(when(o.created))}</small><span class="sp">$${fmtMoney(o.total)}</span></summary>
     <div class="body">
+      <div class="acts">${actions}</div>
       <h3>Customer</h3>
       <div class="grid">
         <div><span>Name</span>${h(cu.name)}</div><div><span>Agency</span>${h(cu.agency)}</div>
@@ -98,25 +151,76 @@ function ordersPage(orders, csrf, msg, errs = []) {
       </div>
       <h3>Order</h3>
       <div class="grid">
-        <div><span>Order number</span>${h(o.order)}</div><div><span>Order date (UTC)</span>${h(String(o.created).slice(0, 16))}</div>
+        <div><span>Order number</span>${h(o.order)}</div><div><span>Placed</span>${h(when(o.created))}</div>
         <div><span>Payment method</span>${h(o.payment_method)} (${h(o.payment_mode)})</div>
-        <div><span>Payment status</span>${h(o.payment_status)}${o.paid_at ? ` · ${h(String(o.paid_at).slice(0, 16))}` : ''}${o.marked_paid_by ? ` · by ${h(o.marked_paid_by)}` : ''}</div>
+        <div><span>Payment status</span>${h(o.payment_status)}${o.paid_at ? ` · ${h(when(o.paid_at))}` : ''}${o.marked_paid_by ? ` · by ${h(o.marked_paid_by)}` : ''}</div>
       </div>
+      <h3>Status history</h3>${timeline(o)}
       <h3>Products &amp; configuration</h3>${items}
       <div class="tot"><span>Subtotal <b>$${fmtMoney(o.subtotal)}</b></span><span>Discounts <b>$${fmtMoney(o.discounts)}</b></span><span>Total <b>$${fmtMoney(o.total)}</b></span></div>
       <form class="upd" method="post">
         <input type="hidden" name="action" value="update"><input type="hidden" name="csrf" value="${h(csrf)}"><input type="hidden" name="order" value="${h(o.order)}">
-        <label>Order status<br><select name="order_status">${opt(['new', 'processing', 'fulfilled', 'cancelled'], o.order_status)}</select></label>
-        <label>Payment status<br><select name="payment_status">${opt(['unpaid', 'paid', 'refunded'], o.payment_status)}</select></label>
-        <button type="submit">Save</button>
+        <label>Payment status (manual correction)<br><select name="payment_status">${opt(['unpaid', 'paid', 'refunded'], o.payment_status)}</select></label>
+        <button type="submit" class="ghost">Save payment status</button>
       </form>
     </div></details>`;
-  }).join('');
-  return page(`<div class="top"><h1>Orders (${orders.length})</h1><div><a href="/admin?tab=aged">Aged leads</a> &nbsp;·&nbsp; <form method="post" style="display:inline"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf" value="${h(csrf)}"><button type="submit" style="padding:4px 10px">Sign out</button></form></div></div>
+}
+
+function ordersPage(orders, csrf, msg, errs = [], status = 'pending', q = '') {
+  const counts = { all: orders.length };
+  for (const s of ORDER_STAGES) counts[s] = 0;
+  for (const o of orders) counts[orderStage(o)]++;
+  const shown = orders.filter((o) => (status === 'all' || orderStage(o) === status) && matches(q, [o.order, o.customer?.name, o.customer?.agency, o.customer?.email, o.customer?.phone, ...(o.items || []).map((l) => `${l.product} ${l.tier_name}`)]));
+  const revenue = orders.filter((o) => o.payment_status === 'paid').reduce((s, o) => s + Number(o.total || 0), 0);
+  return page(`${nav('orders', csrf)}
 ${msg ? `<div class="msg">${h(msg)}</div>` : ''}
-<p style="color:var(--mut)">Paid so far: <b style="color:var(--txt)">$${fmtMoney(revenue)}</b></p>
-${orders.length ? list : '<div class="card" style="padding:22px;color:var(--mut)">No orders yet.</div>'}
+<h2>Orders</h2>
+${tabsAndSearch('orders', STAGE_LABEL, counts, status, q)}
+<p class="mut">${STAGE_HELP[status]} Paid so far: <b style="color:var(--txt)">$${fmtMoney(revenue)}</b></p>
+${shown.length ? shown.map((o) => orderCard(o, csrf)).join('') : `<div class="card" style="padding:22px;color:var(--mut)">${q ? 'No orders match your search.' : `No ${STAGE_LABEL[status].toLowerCase()} orders.`}</div>`}
 ${errs.length ? `<h3>Recent email errors (last 30 days)</h3><pre>${errs.map((e) => h(e)).join('\n')}</pre>` : ''}`);
+}
+
+function apptBtn(csrf, a, to, label, cls = '') {
+  return `<form method="post" style="display:inline"><input type="hidden" name="action" value="appt"><input type="hidden" name="csrf" value="${h(csrf)}"><input type="hidden" name="id" value="${h(a.id)}"><input type="hidden" name="to" value="${to}"><button type="submit"${cls ? ` class="${cls}"` : ''}>${label}</button></form>`;
+}
+
+function apptCard(a, csrf) {
+  const st = APPT_STAGES.includes(a.status) ? a.status : 'new';
+  const actions = {
+    new: apptBtn(csrf, a, 'contacted', 'Mark contacted') + apptBtn(csrf, a, 'closed', 'Close', 'ghost'),
+    contacted: apptBtn(csrf, a, 'closed', 'Close') + apptBtn(csrf, a, 'new', 'Back to New', 'ghost'),
+    closed: apptBtn(csrf, a, 'new', 'Reopen', 'ghost'),
+  }[st];
+  const hist = Array.isArray(a.history) && a.history.length ? a.history : [{ status: 'new', at: a.created, by: 'website' }];
+  return `<details class="card">
+    <summary><b>${h(a.name)}</b><span>${h(a.company || '')}</span><span class="pill st-${st}">${APPT_LABEL[st]}</span><span class="pill">${h(a.source || 'website form')}</span>
+      <small class="mut">${h(when(a.created))}</small></summary>
+    <div class="body">
+      <div class="acts">${actions}</div>
+      <div class="grid">
+        <div><span>Name</span>${h(a.name)}</div><div><span>Company</span>${h(a.company || 'Not provided')}</div>
+        <div><span>Email</span><a href="mailto:${h(a.email)}">${h(a.email)}</a></div>
+        <div><span>Phone / WhatsApp</span>${a.phone ? `<a href="tel:${h(String(a.phone).replace(/[^\d+]/g, ''))}">${h(a.phone)}</a>` : 'Not provided'}</div>
+        <div><span>Interested in</span>${h(a.service || 'Not selected')}</div><div><span>Package</span>${h(a.package || 'None selected')}</div>
+        <div><span>Preferred date</span>${h(a.date || 'Not provided')}</div><div><span>Submitted</span>${h(when(a.created))}</div>
+        <div style="grid-column:1/-1"><span>Message</span><div style="white-space:pre-wrap">${h(a.message || 'No message provided')}</div></div>
+      </div>
+      <h3>Status history</h3><ol class="tl">${hist.map((e) => `<li><b>${h(APPT_LABEL[e.status] || e.status)}</b> <span>${h(when(e.at))}${e.by ? ` · ${h(e.by)}` : ''}</span></li>`).join('')}</ol>
+    </div></details>`;
+}
+
+function apptsPage(appts, csrf, msg, status = 'new', q = '') {
+  const counts = { all: appts.length };
+  for (const s of APPT_STAGES) counts[s] = 0;
+  for (const a of appts) counts[APPT_STAGES.includes(a.status) ? a.status : 'new']++;
+  const shown = appts.filter((a) => (status === 'all' || (APPT_STAGES.includes(a.status) ? a.status : 'new') === status) && matches(q, [a.name, a.company, a.email, a.phone, a.service, a.package, a.source, a.message]));
+  return page(`${nav('appointments', csrf)}
+${msg ? `<div class="msg">${h(msg)}</div>` : ''}
+<h2>Appointments</h2>
+${tabsAndSearch('appointments', APPT_LABEL, counts, status, q)}
+<p class="mut">Requests from the appointment forms and the website chat assistant.</p>
+${shown.length ? shown.map((a) => apptCard(a, csrf)).join('') : `<div class="card" style="padding:22px;color:var(--mut)">${q ? 'No appointments match your search.' : `No ${APPT_LABEL[status].toLowerCase()} appointments.`}</div>`}`);
 }
 
 const ageKey = (sid, aid) => `a_${sid}_${aid.replace('-', '_').replace('+', 'p')}_`;
@@ -141,7 +245,8 @@ function agedPage(cfg, csrf, msg) {
       <td><input type="text" size="12" aria-label="States" name="${k}st" value="${h(ag.states)}" placeholder="All 50 states"></td>
     </tr>`;
   }).join('')}</table></div>`).join('');
-  return page(`<div class="top"><h1>Aged leads</h1><div><a href="/admin">Orders</a></div></div>
+  return page(`${nav('aged', csrf)}
+<h2>Aged leads</h2>
 ${msg ? `<div class="msg">${h(msg)}</div>` : ''}
 <p style="color:var(--mut)">Prices are per lead (USD). <b>Leave Exclusive price empty = exclusive is not offered.</b> Stock empty = not tracked (always available); a number = leads you really have (0 = unavailable). Leave "Previously sold" unset unless you know it.</p>
 <form method="post">
@@ -191,13 +296,17 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const csrf = await csrfFor(env, exp);
   const msg = url.searchParams.get('msg') || '';
-  if (url.searchParams.get('tab') === 'aged') return agedPage(await agedCfg(env), csrf, msg);
+  const tab = url.searchParams.get('tab') || 'orders';
+  const q = String(url.searchParams.get('q') || '').trim().slice(0, 100);
+  const status = url.searchParams.get('status') || '';
+  if (tab === 'aged') return agedPage(await agedCfg(env), csrf, msg);
+  if (tab === 'appointments') return apptsPage(await listAppts(env), csrf, msg, [...APPT_STAGES, 'all'].includes(status) ? status : 'new', q);
   const errs = [];
   if (env.STORE) {
     const r = await env.STORE.list({ prefix: 'err:' });
     for (const k of r.keys.map((x) => x.name).sort().reverse().slice(0, 6)) errs.push(`${k.slice(4, 23)}  ${await env.STORE.get(k)}`);
   }
-  return ordersPage(await listOrders(env), csrf, msg, errs);
+  return ordersPage(await listOrders(env), csrf, msg, errs, [...ORDER_STAGES, 'all'].includes(status) ? status : 'pending', q);
 }
 
 export async function onRequestPost({ request, env }) {
@@ -226,16 +335,38 @@ export async function onRequestPost({ request, env }) {
     return redirect('/admin?tab=aged&msg=' + encodeURIComponent('Aged leads settings saved. The website uses them immediately.'));
   }
 
+  if (f.action === 'stage') {
+    const o = await loadOrder(env, f.order);
+    if (!o) return redirect('/admin?msg=' + encodeURIComponent('Order not found.'));
+    const to = String(f.to || '');
+    if (setOrderStage(o, to, 'admin')) await saveOrder(env, o);
+    const done = { active: 'confirmed and moved to Active', delivered: 'completed and moved to Delivered', pending: 'moved to Pending', cancelled: 'cancelled' }[to] || 'unchanged';
+    return redirect(`/admin?tab=orders&status=${ORDER_STAGES.includes(to) ? to : 'pending'}&msg=` + encodeURIComponent(`Order ${o.order} ${done}.`));
+  }
+
+  if (f.action === 'appt') {
+    const a = await loadAppt(env, f.id);
+    if (!a) return redirect('/admin?tab=appointments&msg=' + encodeURIComponent('Appointment not found.'));
+    const to = String(f.to || '');
+    if (APPT_STAGES.includes(to) && a.status !== to) {
+      a.history = Array.isArray(a.history) ? a.history : [{ status: 'new', at: a.created, by: 'website' }];
+      a.history.push({ status: to, at: new Date().toISOString(), by: 'admin' });
+      a.status = to;
+      await saveAppt(env, a);
+    }
+    return redirect(`/admin?tab=appointments&status=${APPT_STAGES.includes(to) ? to : 'new'}&msg=` + encodeURIComponent(`${a.name}: ${to || 'unchanged'}.`));
+  }
+
   if (f.action === 'update') {
     const o = await loadOrder(env, f.order);
     if (!o) return redirect('/admin?msg=' + encodeURIComponent('Order not found.'));
-    if (['new', 'processing', 'fulfilled', 'cancelled'].includes(f.order_status)) o.order_status = f.order_status;
+    if (ORDER_STAGES.includes(f.order_status)) setOrderStage(o, f.order_status, 'admin');
     if (['unpaid', 'paid', 'refunded'].includes(f.payment_status)) {
       if (f.payment_status === 'paid' && o.payment_status !== 'paid') { o.paid_at = new Date().toISOString(); o.marked_paid_by = 'admin'; }
       o.payment_status = f.payment_status;
     }
     await saveOrder(env, o);
-    return redirect('/admin?msg=' + encodeURIComponent(`Updated ${o.order}`));
+    return redirect(`/admin?tab=orders&status=${orderStage(o)}&msg=` + encodeURIComponent(`Updated ${o.order}`));
   }
   return redirect('/admin');
 }

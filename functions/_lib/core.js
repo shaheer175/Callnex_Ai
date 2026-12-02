@@ -526,3 +526,65 @@ export async function verifyStripeSignature(payload, header, secret, tolerance =
   return v1.some((s) => timingSafeEqual(expected, s));
 }
 export { hmacHex };
+
+/* ------------------------------------------------------------------ order pipeline + appointments */
+
+/** Order pipeline: pending (new, waiting for payment) -> active (payment received, work started) -> delivered. */
+export const ORDER_STAGES = ['pending', 'active', 'delivered', 'cancelled'];
+const LEGACY_STAGE = { new: 'pending', processing: 'active', fulfilled: 'delivered' };
+export function orderStage(o) {
+  const s = String(o?.order_status || 'pending');
+  return LEGACY_STAGE[s] || (ORDER_STAGES.includes(s) ? s : 'pending');
+}
+/** Move an order to a stage and record when it happened. Confirm (-> active) also records the payment as received. */
+export function setOrderStage(o, stage, by = 'admin', now = new Date().toISOString()) {
+  if (!ORDER_STAGES.includes(stage)) return false;
+  const from = orderStage(o);
+  if (from === stage) return false;
+  o.order_status = stage;
+  o.history = Array.isArray(o.history) ? o.history : [{ status: 'pending', at: o.created, by: 'website' }];
+  o.history.push({ status: stage, at: now, by });
+  if (stage === 'active') {
+    o.confirmed_at = now;
+    if (o.payment_status !== 'paid') { o.payment_status = 'paid'; o.paid_at = now; o.marked_paid_by = by; }
+  }
+  if (stage === 'delivered') o.delivered_at = now;
+  if (stage === 'cancelled') o.cancelled_at = now;
+  return true;
+}
+
+export const APPT_STAGES = ['new', 'contacted', 'closed'];
+export const APPT_RE = /^\d{4}-\d\d-\d\dT[\d:.]+Z-[A-Z0-9]{6}$/;
+export async function saveAppt(env, a) {
+  if (!env.STORE || !APPT_RE.test(a.id)) return false;
+  await env.STORE.put(`appt:${a.id}`, JSON.stringify(a));
+  return true;
+}
+/** Appointment requests: "appt:<id>" records, plus older leads that only exist in the "log:lead:<id>" backup. */
+export async function listAppts(env) {
+  if (!env.STORE) return [];
+  const keysOf = async (prefix) => {
+    const out = []; let cursor;
+    do { const r = await env.STORE.list({ prefix, cursor }); out.push(...r.keys.map((k) => k.name)); cursor = r.list_complete ? undefined : r.cursor; } while (cursor && out.length < 2000);
+    return out;
+  };
+  const byId = new Map();
+  for (const k of await keysOf('appt:')) {
+    try { const a = JSON.parse((await env.STORE.get(k)) || 'null'); if (a) byId.set(a.id, a); } catch { /* skip */ }
+  }
+  for (const k of await keysOf('log:lead:')) {
+    const id = k.slice(9);
+    if (byId.has(id)) continue;
+    try { const e = JSON.parse((await env.STORE.get(k)) || 'null'); if (e) byId.set(id, { id, created: e.time, status: 'new', ...e.data }); } catch { /* skip */ }
+  }
+  return [...byId.values()].sort((a, b) => String(b.created).localeCompare(String(a.created)));
+}
+export async function loadAppt(env, id) {
+  if (!env.STORE || !APPT_RE.test(String(id))) return null;
+  try {
+    const a = JSON.parse((await env.STORE.get(`appt:${id}`)) || 'null');
+    if (a) return a;
+    const e = JSON.parse((await env.STORE.get(`log:lead:${id}`)) || 'null');
+    return e ? { id, created: e.time, status: 'new', ...e.data } : null;
+  } catch { return null; }
+}

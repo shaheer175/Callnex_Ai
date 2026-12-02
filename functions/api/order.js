@@ -23,10 +23,12 @@ export async function onRequestPost({ request, env }) {
   const order = newOrderId();
   const discounts = 0;
   const record = {
-    order, created: new Date().toISOString(), order_status: 'new', payment_status: 'unpaid',
+    order, created: new Date().toISOString(), order_status: 'pending', payment_status: 'unpaid',
     payment_method: method, payment_mode: 'invoice', stripe_session: '',
     customer: built.customer, items: built.lines, subtotal: built.subtotal, discounts, total: built.subtotal - discounts,
   };
+
+  record.history = [{ status: 'pending', at: record.created, by: 'website' }];
 
   let redirect = '';
   if (method === 'card' && env.STRIPE_SECRET_KEY) {

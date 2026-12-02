@@ -29,7 +29,7 @@ describe('POST /api/send', () => {
     expect(mails.map((m) => m.to[0])).toEqual(['shaheerkhalid526@gmail.com', 'rohail331@gmail.com', 'info@callnexai.com']);
     expect(mails[0].reply_to).toBe('ann@example.com');
     expect(mails[0].text).toContain('Final Expense Leads - Professional (100 leads, total $1,400, $14 per lead)');
-    expect([...env.STORE.m.keys()].some((k) => k.startsWith('log:lead:'))).toBe(true);
+    expect([...env.STORE.m.keys()].some((k) => k.startsWith('appt:'))).toBe(true);
   });
   it('JSON body works (Nexa chat)', async () => {
     const r = await sendPost({ env: makeEnv(), request: jsonReq('/api/send', { name: 'Bo', email: 'bo@example.com', source: 'Nexa chat' }) });
@@ -159,7 +159,7 @@ describe('Stripe webhook', () => {
 
     expect((await hook(ev('paid'), await signed(ev('paid')))).status).toBe(200);
     const o = JSON.parse(await env.STORE.get(`order:${d.order}`));
-    expect(o).toMatchObject({ payment_status: 'paid', order_status: 'processing', stripe_amount: 450 });
+    expect(o).toMatchObject({ payment_status: 'paid', order_status: 'pending', stripe_amount: 450 });
     expect(mails.at(-1).subject).toContain(`PAID: order ${d.order}`);
   });
 
@@ -191,7 +191,7 @@ describe('/admin auth', () => {
     expect(r.status).toBe(303);
     expect(r.headers.get('Set-Cookie')).toMatch(/HttpOnly; Secure; SameSite=Strict/);
     const page = await (await adminGet({ env, request: req('/admin', { headers: { Cookie: cookieFrom(r) } }) })).text();
-    expect(page).toContain('Orders (0)');
+    expect(page).toContain('No pending orders.');
   });
   it('login is rate limited', async () => {
     const env = makeEnv();
@@ -211,9 +211,56 @@ describe('/admin auth', () => {
     expect(noCsrf.status).toBe(403);
     expect(JSON.parse(await env.STORE.get(`order:${d.order}`)).payment_status).toBe('unpaid');
 
-    const ok = await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'update', csrf, order: d.order, payment_status: 'paid', order_status: 'fulfilled' }) }) });
+    const ok = await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'update', csrf, order: d.order, payment_status: 'paid' }) }) });
     expect(ok.status).toBe(303);
-    expect(JSON.parse(await env.STORE.get(`order:${d.order}`))).toMatchObject({ payment_status: 'paid', order_status: 'fulfilled', marked_paid_by: 'admin' });
+    expect(JSON.parse(await env.STORE.get(`order:${d.order}`))).toMatchObject({ payment_status: 'paid', order_status: 'pending', marked_paid_by: 'admin' });
+  });
+  it('order pipeline: new order is Pending, Confirm -> Active (paid), Complete -> Delivered, with timestamps', async () => {
+    const env = makeEnv();
+    const d = await (await orderPost({ env, request: jsonReq('/api/order', { customer: CUSTOMER, items: [{ lid: 'a', id: 'fe-leads:starter', config: CB }] }) })).json();
+    let o = JSON.parse(await env.STORE.get(`order:${d.order}`));
+    expect(o).toMatchObject({ order_status: 'pending', payment_status: 'unpaid' });
+    expect(o.history).toHaveLength(1);
+    const cookie = cookieFrom(await login(env, 'test-admin-key'));
+    let page = await (await adminGet({ env, request: req('/admin', { headers: { Cookie: cookie } }) })).text();
+    expect(page).toContain(d.order); expect(page).toContain('Confirm: payment received');
+    const csrf = page.match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+    const stage = (to) => adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'stage', csrf, order: d.order, to }) }) });
+
+    let r = await stage('active');
+    expect(r.headers.get('Location')).toContain('status=active');
+    o = JSON.parse(await env.STORE.get(`order:${d.order}`));
+    expect(o).toMatchObject({ order_status: 'active', payment_status: 'paid', marked_paid_by: 'admin' });
+    expect(o.confirmed_at).toBeTruthy();
+    page = await (await adminGet({ env, request: req('/admin', { headers: { Cookie: cookie } }) })).text();
+    expect(page).not.toContain(`<b>${d.order}</b>`);
+    page = await (await adminGet({ env, request: req('/admin?tab=orders&status=active', { headers: { Cookie: cookie } }) })).text();
+    expect(page).toContain(`<b>${d.order}</b>`); expect(page).toContain('Complete: mark delivered');
+
+    await stage('delivered');
+    o = JSON.parse(await env.STORE.get(`order:${d.order}`));
+    expect(o.order_status).toBe('delivered'); expect(o.delivered_at).toBeTruthy();
+    expect(o.history.map((e) => e.status)).toEqual(['pending', 'active', 'delivered']);
+
+    page = await (await adminGet({ env, request: req(`/admin?tab=orders&status=all&q=${encodeURIComponent(CUSTOMER.name)}`, { headers: { Cookie: cookie } }) })).text();
+    expect(page).toContain(`<b>${d.order}</b>`);
+    page = await (await adminGet({ env, request: req('/admin?tab=orders&status=all&q=zzznomatch', { headers: { Cookie: cookie } }) })).text();
+    expect(page).toContain('No orders match your search.');
+  });
+  it('appointments are saved and move New -> Contacted -> Closed', async () => {
+    const env = makeEnv();
+    const r = await sendPost({ env, request: req('/api/send', { method: 'POST', body: form({ name: 'Jane Agent', email: 'jane@example.com', company: 'Acme', source: 'website form' }) }) });
+    expect(r.status).toBe(200);
+    const cookie = cookieFrom(await login(env, 'test-admin-key'));
+    let page = await (await adminGet({ env, request: req('/admin?tab=appointments', { headers: { Cookie: cookie } }) })).text();
+    expect(page).toContain('Jane Agent');
+    const csrf = page.match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+    const id = page.match(/name="id" value="([^"]+)"/)[1];
+    await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'appt', csrf, id, to: 'contacted' }) }) });
+    const a = JSON.parse(await env.STORE.get(`appt:${id}`));
+    expect(a.status).toBe('contacted'); expect(a.history.map((e) => e.status)).toEqual(['new', 'contacted']);
+    page = await (await adminGet({ env, request: req('/admin?tab=appointments', { headers: { Cookie: cookie } }) })).text();
+    expect(page).not.toContain('<b>Jane Agent</b>');
   });
   it('aged settings form saves to KV and is used by the site', async () => {
     const env = makeEnv();

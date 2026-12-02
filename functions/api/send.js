@@ -1,9 +1,9 @@
 /*
  * POST /api/send - appointment form + Nexa chat leads.
- * name + valid email required, honeypot "website", per-IP rate limit, backup copy in KV, email to the team.
+ * name + valid email required, honeypot "website", per-IP rate limit, saved in KV (appt:<id>), email to the team.
  */
 import { CATALOG } from '../_lib/data.js';
-import { json, clean, cleanMultiline, validEmail, readBody, sameOrigin, rateLimit, logEvent, logError, notifyTeam, fromEmail } from '../_lib/core.js';
+import { json, clean, cleanMultiline, validEmail, readBody, sameOrigin, rateLimit, saveAppt, randomId, logError, notifyTeam, fromEmail } from '../_lib/core.js';
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ ok: false, error: 'Forbidden.' }, 403);
@@ -38,7 +38,10 @@ export async function onRequestPost({ request, env }) {
     + `Package selected: ${pkg || 'None selected'}\nPreferred date: ${date || 'Not provided'}\n\n`
     + `Message:\n${message || 'No message provided'}\n`;
 
-  const saved = await logEvent(env, 'lead', { source, name, company, email, phone, service, package: pkg, date, message }).catch(() => false);
+  // Saved as an appointment request for the admin portal (/admin?tab=appointments). Status starts as "new".
+  const created = new Date().toISOString();
+  const appt = { id: `${created}-${randomId(6)}`, created, status: 'new', source, name, company, email, phone, service, package: pkg, date, message };
+  const saved = await saveAppt(env, appt).catch(() => false);
   const sent = await notifyTeam(env, `New CallNexAI Request (${source})`, text, email);
   if (sent.why) await logError(env, `send: ${sent.why}`);
   if (sent.ok || saved) return json({ ok: true });
