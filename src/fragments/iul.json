@@ -1,0 +1,89 @@
+{
+  "title": "IUL Leads & Live Transfers for Life Agents | CallNexAI",
+  "description": "Indexed universal life (IUL) lead generation and live transfers for licensed life insurance agents. Learn floors, caps and participation rates, and see how CallNexAI connects you with qualified prospects.",
+  "ogTitle": "IUL Leads & Live Transfers for Life Agents | CallNexAI",
+  "ogDescription": "Indexed universal life (IUL) lead generation and live transfers for licensed life insurance agents. Learn floors, caps and participation rates, and see how CallNexAI connects you with qualified prospects.",
+  "path": "/iul",
+  "ogImage": "/assets/img/og-iul.jpg",
+  "noindex": false,
+  "bodyAttrs": {
+    "data-scene": "growth",
+    "data-source": "website - IUL page",
+    "data-service": "IUL"
+  },
+  "scripts": [],
+  "jsonld": [
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is IUL an investment?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. IUL is permanent life insurance. Cash value is credited based on an index's performance but is not invested directly in the market, and policy charges apply."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does the floor mean I cannot lose money?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The floor prevents a negative index credit, but policy charges and fees still reduce cash value. Poor funding can cause a policy to lapse."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can you promise returns or close rates?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Illustrations are hypothetical and results are not guaranteed. We do not promise sales outcomes. We focus on connecting you with interested people."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who are good IUL prospects?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Typically, people with enough income to fund a long-term policy and a goal beyond basic coverage, such as business owners and legacy planners. Suitability is always individual."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do you provide leads or live transfers?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Both. Packages can include leads, live transfers or a mix, depending on your needs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get started?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the form below to tell us about your licenses, carriers and goals, and we will recommend a package."
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://callnexai.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Indexed Universal Life",
+          "item": "https://callnexai.com/iul"
+        }
+      ]
+    }
+  ]
+}

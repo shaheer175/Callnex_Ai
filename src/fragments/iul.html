@@ -1,0 +1,201 @@
+
+  <!-- Shared logo (bot emblem) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lg-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8CF0C6"/><stop offset=".45" stop-color="#10B981"/><stop offset="1" stop-color="#03654A"/></linearGradient>
+      <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lg-eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F0FFF8"/><stop offset="1" stop-color="#34D399"/></radialGradient>
+    </defs>
+    <symbol id="logo-bot" viewBox="0 0 80 80">
+      <g transform="translate(4 4)">
+        <rect x="2" y="2" width="68" height="68" rx="20" fill="url(#lg-emerald)"/>
+        <rect x="2" y="2" width="68" height="34" rx="20" fill="url(#lg-sheen)"/>
+        <line x1="36" y1="21" x2="36" y2="13" stroke="#06130E" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="36" cy="10.5" r="3.2" fill="#06130E"/>
+        <rect x="10" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="56" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="16" y="21" width="40" height="34" rx="13" fill="#06130E"/>
+        <rect x="21" y="27" width="30" height="20" rx="9" fill="#0E2A1F"/>
+        <circle cx="29.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <circle cx="42.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <path d="M32 42 Q36 44.5 40 42" fill="none" stroke="#34D399" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M59 47 Q59 58 47 58" fill="none" stroke="#06130E" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="44" cy="58" r="2.6" fill="#06130E"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div id="preloader" aria-hidden="true">
+    <div class="pre-inner">
+      <svg class="pre-logo"><use href="#logo-bot"/></svg>
+      <div class="pre-name">CALLNEX<span>AI</span></div>
+      <div class="pre-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="progress" aria-hidden="true"></div>
+
+  <!-- 3D background (Three.js) -->
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="/" aria-label="CallNexAI home">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <span class="brand-name">CALLNEX<span>AI</span></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="/#solutions">Solutions</a>
+      <div class="has-dd"><a class="dd-toggle" href="/#verticals">Verticals <span class="chev"></span></a><div class="dd"><a href="/medicare"><i>M</i><b>Medicare</b></a><a href="/final-expense"><i>FE</i><b>Final Expense</b></a><a href="/aca"><i>ACA</i><b>ACA</b></a><a href="/mortgage-protection"><i>MP</i><b>Mortgage Protection</b></a><a href="/iul"><i>IUL</i><b>IUL</b></a></div></div>
+      <a href="/#process">How it works</a>
+      <a href="/packages">Packages</a>
+      <a href="/aged-leads">Aged Leads</a>
+      <a href="#contact">Contact</a>
+      <a class="btn btn-sm nav-cta-mobile" href="#contact">Book an Appointment</a>
+    </nav>
+    <button class="cart-btn" type="button" data-cart-open aria-label="Open cart"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.4l2.1 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.4 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="cart-count" hidden>0</span></button>
+    <a class="btn btn-sm nav-cta" href="#contact" data-magnetic>Book an Appointment</a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="home" data-sec="Overview">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><a href="/#verticals">Verticals</a><i>/</i><span aria-current="page">IUL</span></nav>
+          <p class="kicker reveal">Indexed universal life &middot; Cash value &middot; Flexible protection</p>
+          <h1 class="hero-title" aria-label="Long-term protection, built for growth."><span class="w" style="--i:0" aria-hidden="true"><span class="grad">Long-term</span></span> <span class="w" style="--i:1" aria-hidden="true"><span>protection,</span></span> <span class="w" style="--i:2" aria-hidden="true"><span>built</span></span> <span class="w" style="--i:3" aria-hidden="true"><span>for</span></span> <span class="w" style="--i:4" aria-hidden="true"><span class="grad">growth.</span></span></h1>
+          <p class="lead reveal" style="--d:.35s">IUL appeals to people who want lasting life insurance protection with flexible, index-linked cash value. CallNexAI helps licensed agents meet prospects who want a serious, educational conversation.</p>
+          <div class="hero-actions reveal" style="--d:.5s">
+            <a class="btn" href="#contact" data-magnetic>Book an Appointment <span aria-hidden="true">&rarr;</span></a>
+            <a class="btn btn-ghost" href="/packages" data-magnetic>View Packages</a>
+          </div>
+          <ul class="pills reveal" style="--d:.65s"><li>Cash value</li><li>Downside floor</li><li>Flexible premiums</li><li>Legacy planning</li><li>Business owners</li></ul>
+        </div>
+        <button class="stage" data-stage="hero" id="heroStage" aria-label="Move your mouse, tap to spin: Interact with the 3D IUL model"><span class="stage-hint">Move your mouse, tap to spin</span></button>
+      </div>
+      <a class="scroll-cue" href="#stats" aria-label="Scroll down"><span></span></a>
+    </section>
+    <section class="section answer" id="answer" data-sec="Quick answer"><div class="wrap"><div class="answer-box panel"><p class="kicker">Quick answer</p><h2>What are IUL leads?</h2><p>IUL leads are people who asked about indexed universal life insurance: permanent life coverage with cash value credited using a market index, subject to caps and floors. CallNexAI delivers them to licensed life agents as callback leads, with live transfers by custom quote. Suitability and illustration rules still apply to every sale.</p><div class="answer-links"><a class="btn btn-ghost btn-sm" href="/guides/how-to-compare-insurance-lead-types">How to compare lead types</a> <a class="btn btn-ghost btn-sm" href="/packages">See IUL packages</a></div></div></div></section>
+    <section class="stats" id="stats" data-sec="By the numbers"><div class="wrap stats-grid"><div class="stat reveal tilt" style="--d:0.0s"><div class="stat-num"><span data-count="0" data-suf="%">0</span></div><div class="stat-label">Typical floor on index credits</div><div class="stat-src">Product design &middot; varies</div></div><div class="stat reveal tilt" style="--d:0.1s"><div class="stat-num"><span data-count="3">0</span></div><div class="stat-label">Levers: floor, cap, participation</div><div class="stat-src">Product design</div></div><div class="stat reveal tilt" style="--d:0.2s"><div class="stat-num"><span data-count="1">0</span></div><div class="stat-label">Year: a common crediting period</div><div class="stat-src">Product design &middot; varies</div></div><div class="stat reveal tilt" style="--d:0.30000000000000004s"><div class="stat-num"><span data-count="7702">0</span></div><div class="stat-label">IRC section defining life insurance</div><div class="stat-src">Internal Revenue Code</div></div></div></section>
+    <div class="marquee mq-v" aria-hidden="true"><div class="marquee-track"><span>Cash value</span><i></i><span>Downside floor</span><i></i><span>Flexible premiums</span><i></i><span>Legacy planning</span><i></i><span>Business owners</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i><span>Cash value</span><i></i><span>Downside floor</span><i></i><span>Flexible premiums</span><i></i><span>Legacy planning</span><i></i><span>Business owners</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i><span>Cash value</span><i></i><span>Downside floor</span><i></i><span>Flexible premiums</span><i></i><span>Legacy planning</span><i></i><span>Business owners</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i></div></div>
+    <section class="section" id="why" data-sec="Why IUL"><div class="wrap"><header class="sec-head reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="3" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Why IUL</p><h2>A product that rewards <span class="grad">good explanations</span></h2><p class="sub scrub">IUL is more nuanced than term life. The agents who explain it well build the most trusted businesses.</p></header><div class="insights"><article class="insight tilt reveal" style="--d:0.0s"><span class="ins-n">01</span><h3>Permanent protection, flexibly funded</h3><p>IUL is permanent life insurance with premiums and death benefit that can be adjusted within policy limits, which suits people with changing goals.</p></article><article class="insight tilt reveal" style="--d:0.1s"><span class="ins-n">02</span><h3>Index-linked cash value</h3><p>Cash value growth is linked to an index, with a floor and a cap or participation rate, so people can participate in gains without direct market losses. Not a guarantee of returns.</p></article><article class="insight tilt reveal" style="--d:0.2s"><span class="ins-n">03</span><h3>Educated buyers expect transparency</h3><p>Prospects want to understand costs, caps and risks. Agents who present them honestly stand out, and so does outreach that sets accurate expectations.</p></article></div></div></section>
+    <section class="section" id="explain" data-sec="How it works"><div class="wrap"><header class="sec-head reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="4" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">How it works</p><h2>Three levers, <span class="grad">one illustration</span></h2></header><p class="lead-p scrub reveal">Credited interest in an IUL depends on how the index performs and on the policy&rsquo;s crediting terms. Here is the vocabulary your prospects will hear, and an interactive illustrator.</p><div class="parts">
+  <article class="part tilt reveal"><span class="part-l">0</span><h3>Floor</h3><p>The minimum credited rate for a crediting period, commonly 0%. It means no index-based credit in a down period, though policy charges still apply.</p></article>
+  <article class="part tilt reveal" style="--d:.08s"><span class="part-l">%</span><h3>Cap</h3><p>The maximum rate the policy will credit in a period, regardless of how far the index rises. Caps vary by carrier and can change.</p></article>
+  <article class="part tilt reveal" style="--d:.16s"><span class="part-l">&times;</span><h3>Participation</h3><p>The percentage of index gain that is used in the credit calculation. Some policies use a participation rate, others use spreads or multipliers.</p></article>
+  <article class="part tilt reveal" style="--d:.24s"><span class="part-l">$</span><h3>Costs</h3><p>Cost of insurance, premium charges and other fees reduce cash value and can rise with age. Understanding them is essential.</p></article>
+ </div>
+ <div class="panel reveal" id="iulCalc">
+  <h3 class="sub-h" style="margin-top:0">Credited-rate illustrator</h3>
+  <div class="calc">
+   <div>
+    <div class="calc-row"><label for="iulRet">Index return for the period <output id="iulRetV">+8%</output></label><input id="iulRet" type="range" min="-30" max="30" step="0.5" value="8"></div>
+    <div class="calc-row"><label for="iulFloor">Floor <output id="iulFloorV">0%</output></label><input id="iulFloor" type="range" min="0" max="3" step="0.5" value="0"></div>
+    <div class="calc-row"><label for="iulCap">Cap <output id="iulCapV">10%</output></label><input id="iulCap" type="range" min="5" max="15" step="0.5" value="10"></div>
+    <div class="calc-row"><label for="iulPar">Participation rate <output id="iulParV">100%</output></label><input id="iulPar" type="range" min="25" max="150" step="5" value="100"></div>
+   </div>
+   <div class="calc-out"><div class="calc-big" id="iulOut">8%</div><div class="calc-tag" id="iulTag">In range</div><p class="calc-sub" id="iulSub"></p></div>
+  </div>
+  <p class="note">Hypothetical and educational only. Real policies differ (spreads, averaging methods, multipliers and charges), and nothing here predicts or guarantees future performance. Credited interest is not the same as net cash value growth after policy charges.</p>
+ </div>
+ <div class="risks">
+  <div class="risk reveal"><h4>Caps and rates can change</h4><p>Carriers can adjust caps, participation rates and charges within contract limits, so past illustrations are not promises.</p></div>
+  <div class="risk reveal"><h4>Policy charges apply even in flat years</h4><p>A floor protects the credit from index losses, but cost of insurance and fees still reduce cash value.</p></div>
+  <div class="risk reveal"><h4>Underfunding can cause a lapse</h4><p>If premiums and cash value are insufficient to cover charges, the policy can lapse, ending coverage and potentially creating a tax bill.</p></div>
+  <div class="risk reveal"><h4>Loans and withdrawals have consequences</h4><p>Policy loans reduce the death benefit and can create tax consequences if the policy lapses or becomes a modified endowment contract.</p></div>
+ </div></div></section>
+    <section class="section" id="audience" data-sec="Who you meet"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="5" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Who you meet</p><h2>Prospects who <span class="grad">plan long-term</span></h2></header><div class="triggers"><article class="trig tilt reveal" style="--d:0.00s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg></span><h3>Business owners</h3><p>Owners looking at permanent coverage, succession planning or supplemental benefits.</p></article><article class="trig tilt reveal" style="--d:0.08s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><h3>High earners</h3><p>Professionals who have maxed out other options and want additional tax-advantaged planning, discussed with their tax advisor.</p></article><article class="trig tilt reveal" style="--d:0.16s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg></span><h3>Legacy-minded families</h3><p>People who want a permanent death benefit and flexible cash value for different life stages.</p></article></div></div></section>
+    <section class="section" id="process" data-sec="How we deliver"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="6" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">How CallNexAI delivers</p><h2>From first hello to <span class="grad">real conversations</span></h2></header><ol class="steps"><li class="step reveal" style="--d:0.0s"><span class="step-n">01</span><h3>Define your ideal prospect</h3><p>Tell us the age range, income profile, states and carriers you work with.</p></li><li class="step reveal" style="--d:0.1s"><span class="step-n">02</span><h3>Educational outreach</h3><p>We create content that explains concepts clearly and sets realistic expectations, with no promises of returns.</p></li><li class="step reveal" style="--d:0.2s"><span class="step-n">03</span><h3>Prospects reach your team</h3><p>Leads and live transfers connect interested people with your licensed agents for a proper needs analysis.</p></li><li class="step reveal" style="--d:0.3s"><span class="step-n">04</span><h3>Review and refine</h3><p>We evaluate quality together and tune the targeting before scaling.</p></li></ol></div></section>
+    <section class="section" id="compliance" data-sec="Compliance"><div class="wrap"><div class="compl panel reveal"><div><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="7" data-pad="2">00</span></span><span class="sn-line"></span></span><p class="kicker">Compliance essentials</p><h2>Suitability <span class="grad">and disclosure</span></h2><p class="sub">IUL is a complex product. Careful, honest messaging protects consumers and agents alike. Confirm rules with your carriers, state regulator and counsel.</p></div><ul class="chk"><li><b>Suitability and needs analysis.</b> Recommend coverage only when it fits the client&rsquo;s goals, budget and time horizon.</li><li><b>Illustration rules.</b> Illustrations are regulated. Under NAIC rules such as Actuarial Guideline 49-A, the maximum illustrated rate is limited. Present them accurately.</li><li><b>No investment or guarantee language.</b> IUL is life insurance, not a direct investment. Avoid guaranteeing returns, and avoid claims such as &ldquo;tax-free retirement&rdquo; without full context.</li><li><b>Tax and MEC caution.</b> Funding limits and loans have tax implications. Encourage clients to consult a tax professional.</li><li><b>Consent and replacement.</b> Calls and texts require consent. Replacing existing coverage triggers additional disclosure requirements in many states.</li></ul></div></div></section>
+    <section class="section" id="faq" data-sec="FAQ"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="8" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Questions</p><h2>Frequently <span class="grad">asked</span></h2></header><div class="faq"><details class="reveal" style="--d:0.00s"><summary>Is IUL an investment?</summary><div class="ans">No. IUL is permanent life insurance. Cash value is credited based on an index's performance but is not invested directly in the market, and policy charges apply.</div></details><details class="reveal" style="--d:0.05s"><summary>Does the floor mean I cannot lose money?</summary><div class="ans">The floor prevents a negative index credit, but policy charges and fees still reduce cash value. Poor funding can cause a policy to lapse.</div></details><details class="reveal" style="--d:0.10s"><summary>Can you promise returns or close rates?</summary><div class="ans">No. Illustrations are hypothetical and results are not guaranteed. We do not promise sales outcomes. We focus on connecting you with interested people.</div></details><details class="reveal" style="--d:0.15s"><summary>Who are good IUL prospects?</summary><div class="ans">Typically, people with enough income to fund a long-term policy and a goal beyond basic coverage, such as business owners and legacy planners. Suitability is always individual.</div></details><details class="reveal" style="--d:0.20s"><summary>Do you provide leads or live transfers?</summary><div class="ans">Both. Packages can include leads, live transfers or a mix, depending on your needs.</div></details><details class="reveal" style="--d:0.25s"><summary>How do I get started?</summary><div class="ans">Use the form below to tell us about your licenses, carriers and goals, and we will recommend a package.</div></details></div></div></section>
+    <section class="section" id="explore" data-sec="Other verticals"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="9" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Explore more</p><h2>Other <span class="grad">verticals</span></h2><p class="sub scrub">Each product has its own audience, rules and rhythm.</p></header><div class="related"><a class="rel tilt reveal" style="--d:0.00s" href="/medicare"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="vis-chip c1">Part A</span><span class="vis-chip c2">Part B</span><span class="vis-chip c3">Part D</span></div><div class="rel-b"><b>Medicare</b><span>Reach people turning 65 and beneficiaries comparing plans during enrollment windows.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.08s" href="/final-expense"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 21s-8-5.200-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></span><span class="vis-chip c1">Burial</span><span class="vis-chip c2">Cremation</span><span class="vis-chip c3">Legacy</span></div><div class="rel-b"><b>Final Expense</b><span>Connect with families who want simple, affordable coverage for end-of-life costs.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.16s" href="/aca"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5M3 17.500l9 5 9-5"/></svg></span><span class="vis-chip c1">Bronze</span><span class="vis-chip c2">Silver</span><span class="vis-chip c3">Gold</span></div><div class="rel-b"><b>ACA</b><span>Meet individuals and families comparing marketplace plans, subsidies and metal tiers.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.24s" href="/mortgage-protection"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M3 11l9-8 9 8M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span><span class="vis-chip c1">Home</span><span class="vis-chip c2">Family</span><span class="vis-chip c3">Term life</span></div><div class="rel-b"><b>Mortgage Protection</b><span>Talk with new homeowners who want their family to keep the home if life changes.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a></div></div></section>
+    <section class="section" id="contact" data-sec="Contact">
+      <div class="wrap contact-grid">
+        <div class="contact-copy reveal">
+          <span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="10" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span>
+          <p class="kicker">Let&rsquo;s connect</p>
+          <h2>Talk about <span class="grad">IUL</span> leads</h2>
+          <p class="sub">Tell us your licenses, carriers and the kind of prospects you serve. We will outline an IUL campaign for your team.</p>
+          <a class="mail-link" href="mailto:info@callnexai.com"><span aria-hidden="true">&#9993;</span> info@callnexai.com</a>
+          <div class="social" data-social></div>
+        </div>
+        <div class="form-card reveal" style="--d:.15s">
+          <div class="progress">
+            <div class="progress-top"><span>Form completion</span><span id="formProgressText">0% complete</span></div>
+            <div class="progress-track"><div class="progress-fill" id="formProgressFill"></div></div>
+          </div>
+          <form id="bookingForm" action="/api/send" method="POST" novalidate>
+            <div class="grid2">
+              <div class="field"><label for="f-name">Full name *</label><input id="f-name" name="name" type="text" autocomplete="name" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-company">Company / agency</label><input id="f-company" name="company" type="text" autocomplete="organization"></div>
+              <div class="field"><label for="f-email">Work email *</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-phone">Phone / WhatsApp</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
+              <div class="field"><label for="f-service">Interested in</label>
+                <select id="f-service" name="service"><option value="">Select a service</option><option>Final Expense</option><option>Medicare</option><option>ACA</option><option>Mortgage Protection</option><option>IUL</option><option>Live Transfers</option><option>Lead Generation</option><option>Other</option></select>
+              </div>
+              <div class="field"><label for="f-date">Preferred date</label><input id="f-date" name="date" type="date"></div>
+              <div class="field full"><label for="f-message">How can we help?</label><textarea id="f-message" name="message" rows="4" placeholder="Tell us about your states, volume and goals..."></textarea></div>
+            </div>
+            <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <input type="hidden" name="source" value="website form">
+            <input type="hidden" name="package" id="f-package" value="">
+            <div class="pkg-chip" id="pkgChip" hidden><span>Asking about: <b id="pkgChipName"></b></span><button type="button" id="pkgChipX" aria-label="Remove selection">&times;</button></div>
+            <button class="btn btn-block" type="submit" id="formSubmit"><span class="spin" aria-hidden="true"></span><span class="submit-label">Send Appointment Request</span><span aria-hidden="true" class="arrow">&rarr;</span></button>
+            <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="sources"><div class="wrap"><h2>Sources &amp; notes</h2><ol><li><a href="https://content.naic.org/" target="_blank" rel="noopener noreferrer">NAIC: Life insurance illustrations model regulation and AG 49-A</a></li><li><a href="https://www.limra.com/" target="_blank" rel="noopener noreferrer">LIMRA: Life insurance research</a></li><li><a href="https://www.irs.gov/" target="_blank" rel="noopener noreferrer">IRS: Life insurance and taxes</a></li><li><a href="https://www.consumerfinance.gov/" target="_blank" rel="noopener noreferrer">Consumer Financial Protection Bureau</a></li></ol><p>Figures are rounded and change over time; always confirm current rules, dates and amounts with the official source or the carrier before relying on them. CallNexAI is a lead generation and customer connection provider, not an insurance carrier, and this page is educational, not legal, tax or insurance advice.</p></div></section>
+  <footer class="footer">
+    <div class="wrap foot-cols">
+      <div>
+        <a class="brand" href="/" aria-label="CallNexAI home"><svg class="brand-icon"><use href="#logo-bot"/></svg><span class="brand-name">CALLNEX<span>AI</span></span></a>
+        <p>Smart insurance growth solutions. Smarter Connections. Better Opportunities.</p>
+        <div class="social" data-social></div>
+      </div>
+      <div><h2>Verticals</h2><ul><li><a href="/medicare">Medicare</a></li><li><a href="/final-expense">Final Expense</a></li><li><a href="/aca">ACA</a></li><li><a href="/mortgage-protection">Mortgage Protection</a></li><li><a href="/iul">IUL</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/#solutions">Solutions</a></li><li><a href="/#process">How it works</a></li><li><a href="/packages">Packages</a></li><li><a href="/aged-leads">Aged Leads</a></li><li><a href="/guides">Guides</a></li><li><a href="/about">About</a></li><li><a href="/#contact">Contact</a></li></ul></div>
+      <div><h2>Get in touch</h2><ul><li><a href="mailto:info@callnexai.com">info@callnexai.com</a></li><li><a href="/#contact">Book an appointment</a></li></ul></div>
+    </div>
+    <div class="wrap foot-legal">
+      <p>&copy; <span id="year">2026</span> CallNexAI. All rights reserved.</p>
+      <p>CallNexAI is a lead generation and customer connection provider. We are not an insurance carrier and are not affiliated with, endorsed by or connected to the U.S. government, the federal Medicare program or any health insurance marketplace. Information on this site is educational and is not legal, tax or insurance advice.</p>
+    </div>
+  </footer>
+
+  <!-- Thank-you overlay -->
+  <div class="thanks" id="thanks" role="dialog" aria-modal="true" aria-labelledby="thanksTitle" hidden>
+    <div class="thanks-card">
+      <div class="success-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 25L20 34L38 15" stroke="#8AF0CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <p class="eyebrow" id="thanksEyebrow">CallNexAI &middot; Request received</p>
+      <h3 id="thanksTitle">Thank you!</h3>
+      <p id="thanksText">Your appointment request has been submitted successfully. Our team will review your details and follow up with you soon.</p>
+      <button class="btn" type="button" id="thanksClose">Back to CallNexAI <span aria-hidden="true">&rarr;</span></button>
+      <div class="foot-tag">Smarter Connections. Better Opportunities.</div>
+    </div>
+  </div>
+
+  <!-- Nexa chat assistant -->
+  <button class="chat-fab" id="chatFab" aria-label="Chat with Nexa, our AI assistant" aria-expanded="false" aria-controls="chatPanel">
+    <svg class="fab-ico"><use href="#logo-bot"/></svg><span class="fab-dot"></span>
+  </button>
+  <section class="chat" id="chatPanel" aria-label="Nexa AI assistant" hidden>
+    <header class="chat-head">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <div><strong>Nexa</strong><span><i></i> AI assistant &middot; online</span></div>
+      <button type="button" class="x" id="chatClose" aria-label="Close chat">&times;</button>
+    </header>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="chat-chips" id="chatChips"></div>
+    <form class="chat-form" id="chatForm" autocomplete="off">
+      <input id="chatInput" type="text" placeholder="Type your question..." aria-label="Type your message" maxlength="300">
+      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 11.5L21 3l-8.5 18-2.2-7.3z"/></svg></button>
+    </form>
+  </section>
+
+  <noscript><p class="noscript">Please enable JavaScript for the full 3D experience. You can always reach us at <a href="mailto:info@callnexai.com">info@callnexai.com</a>.</p></noscript>

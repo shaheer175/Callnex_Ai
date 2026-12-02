@@ -1,0 +1,89 @@
+{
+  "title": "Mortgage Protection Leads & Live Transfers | CallNexAI",
+  "description": "Mortgage protection insurance lead generation and live transfers for licensed life agents. Learn how mortgage protection compares to MPI, term life and PMI, and how CallNexAI reaches new homeowners.",
+  "ogTitle": "Mortgage Protection Leads & Live Transfers | CallNexAI",
+  "ogDescription": "Mortgage protection insurance lead generation and live transfers for licensed life agents. Learn how mortgage protection compares to MPI, term life and PMI, and how CallNexAI reaches new homeowners.",
+  "path": "/mortgage-protection",
+  "ogImage": "/assets/img/og-mortgage-protection.jpg",
+  "noindex": false,
+  "bodyAttrs": {
+    "data-scene": "house",
+    "data-source": "website - Mortgage Protection page",
+    "data-service": "Mortgage Protection"
+  },
+  "scripts": [],
+  "jsonld": [
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is mortgage protection the same as PMI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. PMI protects the lender if the borrower defaults and pays nothing to the family. Mortgage protection is life insurance whose benefit goes to the beneficiary you choose."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does the benefit have to pay off the mortgage?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not necessarily. With life-based mortgage protection, the beneficiary receives the benefit and can choose how to use it, including paying the mortgage."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who do you target?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "New homeowners, refinancers and homeowners with a household income at risk, subject to state rules and your carrier guidelines."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do you offer live transfers?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Leads and live transfers are both available depending on your package."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can you guarantee sales?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Outcomes depend on your product, process and follow-up. We focus on connecting you with interested people and being transparent about performance."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get started?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Submit the form below with your states and carriers and we will recommend a package."
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://callnexai.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Mortgage Protection",
+          "item": "https://callnexai.com/mortgage-protection"
+        }
+      ]
+    }
+  ]
+}

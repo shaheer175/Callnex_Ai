@@ -1,0 +1,82 @@
+---
+/*
+ * Shared page shell: <head> SEO meta, JSON-LD, fonts, CSS, and the site scripts.
+ * Each page passes its meta (src/fragments/<page>.json) and its body markup.
+ */
+import { ORG, SITE, orgJsonLd, websiteJsonLd, webPageJsonLd } from '../lib/seo.js';
+
+const { meta, body = '' } = Astro.props;
+const path = meta.path || '/';
+const url = SITE + (path === '/' ? '/' : path);
+const ogImage = SITE + (meta.ogImage || '/assets/img/og.png');
+const bodyAttrs = meta.bodyAttrs || {};
+const scripts = meta.scripts || [];
+
+const graph = [orgJsonLd(), websiteJsonLd()];
+if (!meta.noindex) graph.push(webPageJsonLd({ url, name: meta.title, description: meta.description, type: meta.pageType, dateModified: meta.lastReviewed }));
+const pageLd = (meta.jsonld || []).map((b) => {
+  const { ['@context']: _c, ...rest } = b;
+  return rest;
+});
+const ld = { '@context': 'https://schema.org', '@graph': [...graph, ...pageLd] };
+const v = 'v11';
+---
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{meta.title}</title>
+  <meta name="description" content={meta.description}>
+  <meta name="theme-color" content="#06110d">
+  {meta.noindex ? <meta name="robots" content="noindex, follow"> : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">}
+  <link rel="canonical" href={url}>
+  <meta property="og:type" content={meta.pageType === 'Article' ? 'article' : 'website'}>
+  <meta property="og:site_name" content={ORG.name}>
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content={meta.ogTitle || meta.title}>
+  <meta property="og:description" content={meta.ogDescription || meta.description}>
+  <meta property="og:url" content={url}>
+  <meta property="og:image" content={ogImage}>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content={meta.ogTitle || meta.title}>
+  <meta name="twitter:description" content={meta.ogDescription || meta.description}>
+  <meta name="twitter:image" content={ogImage}>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM summary">
+  <link rel="sitemap" type="application/xml" href="/sitemap-index.xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href={`/assets/css/style.css?${v}`}>
+  <script is:inline>document.documentElement.classList.add('js');</script>
+  <script is:inline type="importmap">{ "imports": { "three": "/assets/vendor/three.module.min.js", "three/addons/": "/assets/vendor/addons/" } }</script>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+</head>
+<body {...bodyAttrs}>
+  <Fragment set:html={body} />
+  <slot />
+  <script is:inline src={`/assets/js/social.js?${v}`} defer></script>
+  <script is:inline src={`/assets/js/main.js?${v}`} defer></script>
+  {scripts.map((s) => <script is:inline src={`${s}?${v}`} defer></script>)}
+  <script is:inline>
+    /* Core Web Vitals: the Three.js scene (heavy on CPU) starts after first paint, on the first user interaction
+       (pointer, touch, scroll, key) or after 6 s, whichever comes first. Text, forms and links render first. */
+    (function () {
+      var started = false, evs = ['pointermove', 'pointerdown', 'touchstart', 'scroll', 'keydown', 'wheel'];
+      function go() {
+        if (started) return; started = true;
+        evs.forEach(function (e) { window.removeEventListener(e, go, { passive: true }); });
+        import('/assets/js/scene.js').catch(function () { window.dispatchEvent(new Event('scene:fail')); });
+      }
+      function arm() {
+        evs.forEach(function (e) { window.addEventListener(e, go, { passive: true, once: true }); });
+        setTimeout(go, 6000);
+      }
+      if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm, { once: true });
+    })();
+  </script>
+</body>
+</html>

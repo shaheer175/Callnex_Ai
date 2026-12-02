@@ -1,0 +1,25 @@
+---
+import ContentPage from '../layouts/ContentPage.astro';
+
+const meta = {
+  title: 'Page not found | CallNexAI',
+  description: 'The page you were looking for does not exist. Explore CallNexAI lead generation for Medicare, Final Expense, ACA, Mortgage Protection and IUL agents.',
+  path: '/404',
+  noindex: true,
+};
+---
+<ContentPage meta={meta}>
+  <section class="section guide">
+    <div class="wrap">
+      <p class="kicker">Error 404</p>
+      <h1>Page <span class="grad">not found</span></h1>
+      <p class="prose">This page does not exist or has moved. Try one of these instead:</p>
+      <div class="guide-cta">
+        <a class="btn" href="/">Home</a>
+        <a class="btn btn-ghost" href="/packages">Packages</a>
+        <a class="btn btn-ghost" href="/aged-leads">Aged Leads</a>
+        <a class="btn btn-ghost" href="/guides">Guides</a>
+      </div>
+    </div>
+  </section>
+</ContentPage>

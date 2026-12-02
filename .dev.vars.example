@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local `wrangler pages dev` (that file is gitignored). Never commit real values.
+ADMIN_KEY=change-me-long-random-string
+RESEND_API_KEY=
+# Optional
+TEAM_EMAILS=Shaheerkhalid526@gmail.com,Rohail331@gmail.com,info@callnexai.com
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=

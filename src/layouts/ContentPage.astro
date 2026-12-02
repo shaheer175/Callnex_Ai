@@ -1,0 +1,15 @@
+---
+/* Shell for new content pages (guides, about): shared nav/footer/chat chrome + a <main> slot. */
+import Layout from './Layout.astro';
+import top from '../fragments/_top.html?raw';
+import bottom from '../fragments/_bottom.html?raw';
+
+const { meta } = Astro.props;
+---
+<Layout meta={{ bodyAttrs: { 'data-scene': 'bot', 'data-source': `website - ${meta.path}`, 'data-service': '' }, ...meta }}>
+  <Fragment set:html={top} />
+  <main id="main">
+    <slot />
+  </main>
+  <Fragment set:html={bottom} />
+</Layout>

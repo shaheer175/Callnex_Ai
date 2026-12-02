@@ -1,0 +1,35 @@
+{
+  "title": "Packages & Pricing | Leads, Live Transfers & Pre-Closed Apps | CallNexAI",
+  "description": "Product-specific packages and pricing for Final Expense, Medicare, ACA, Mortgage Protection and IUL leads, live transfers and pre-closed applications. Choose a package and book an appointment.",
+  "ogTitle": "Packages & Pricing | Leads, Live Transfers & Pre-Closed Apps | CallNexAI",
+  "ogDescription": "Product-specific packages and pricing for Final Expense, Medicare, ACA, Mortgage Protection and IUL leads, live transfers and pre-closed applications. Choose a package and book an appointment.",
+  "path": "/packages",
+  "ogImage": "/assets/img/og.png",
+  "noindex": false,
+  "bodyAttrs": {
+    "data-scene": "bot",
+    "data-source": "website - packages page",
+    "data-service": ""
+  },
+  "scripts": [],
+  "jsonld": [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://callnexai.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Packages",
+          "item": "https://callnexai.com/packages"
+        }
+      ]
+    }
+  ]
+}

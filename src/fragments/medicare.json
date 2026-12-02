@@ -1,0 +1,89 @@
+{
+  "title": "Medicare Leads & Live Transfers for Agents | CallNexAI",
+  "description": "Medicare Advantage, Medigap and Part D lead generation and live transfers for licensed agents. Learn the enrollment windows, compliance basics and how CallNexAI connects you with beneficiaries.",
+  "ogTitle": "Medicare Leads & Live Transfers for Agents | CallNexAI",
+  "ogDescription": "Medicare Advantage, Medigap and Part D lead generation and live transfers for licensed agents. Learn the enrollment windows, compliance basics and how CallNexAI connects you with beneficiaries.",
+  "path": "/medicare",
+  "ogImage": "/assets/img/og-medicare.jpg",
+  "noindex": false,
+  "bodyAttrs": {
+    "data-scene": "shield",
+    "data-source": "website - Medicare page",
+    "data-service": "Medicare"
+  },
+  "scripts": [],
+  "jsonld": [
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do you sell Medicare plans?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. CallNexAI is not an insurance carrier or agency and does not enroll anyone. We connect licensed agents with people who have shown interest in talking about their Medicare options."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can you target a specific state or age group?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Campaigns can be scoped by state, age range and call hours, subject to the compliance requirements that apply to your carriers and licenses."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between a lead and a live transfer?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A lead is contact information that your team follows up on. A live transfer connects an interested person to your agent on the phone in real time. Packages cover both."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "When is the busiest time of year?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Annual Election Period (October 15 to December 7) is the peak, but Initial Enrollment Periods, Medicare Advantage Open Enrollment and special enrollment periods create demand all year."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who is responsible for compliance?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "We share how each campaign sources and contacts prospects so you can review it. CallNexAI does not give legal or compliance advice, and your agency remains responsible for its own compliance, so confirm requirements with your carriers and counsel."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get started?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Book an appointment using the form below. Tell us your states, call capacity and goals, and we will outline the right package."
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://callnexai.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Medicare",
+          "item": "https://callnexai.com/medicare"
+        }
+      ]
+    }
+  ]
+}

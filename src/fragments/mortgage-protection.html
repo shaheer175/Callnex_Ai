@@ -1,0 +1,178 @@
+
+  <!-- Shared logo (bot emblem) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lg-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8CF0C6"/><stop offset=".45" stop-color="#10B981"/><stop offset="1" stop-color="#03654A"/></linearGradient>
+      <linearGradient id="lg-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lg-eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F0FFF8"/><stop offset="1" stop-color="#34D399"/></radialGradient>
+    </defs>
+    <symbol id="logo-bot" viewBox="0 0 80 80">
+      <g transform="translate(4 4)">
+        <rect x="2" y="2" width="68" height="68" rx="20" fill="url(#lg-emerald)"/>
+        <rect x="2" y="2" width="68" height="34" rx="20" fill="url(#lg-sheen)"/>
+        <line x1="36" y1="21" x2="36" y2="13" stroke="#06130E" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="36" cy="10.5" r="3.2" fill="#06130E"/>
+        <rect x="10" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="56" y="33" width="6" height="15" rx="3" fill="#06130E"/>
+        <rect x="16" y="21" width="40" height="34" rx="13" fill="#06130E"/>
+        <rect x="21" y="27" width="30" height="20" rx="9" fill="#0E2A1F"/>
+        <circle cx="29.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <circle cx="42.5" cy="36" r="3.6" fill="url(#lg-eye)"/>
+        <path d="M32 42 Q36 44.5 40 42" fill="none" stroke="#34D399" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M59 47 Q59 58 47 58" fill="none" stroke="#06130E" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="44" cy="58" r="2.6" fill="#06130E"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div id="preloader" aria-hidden="true">
+    <div class="pre-inner">
+      <svg class="pre-logo"><use href="#logo-bot"/></svg>
+      <div class="pre-name">CALLNEX<span>AI</span></div>
+      <div class="pre-bar"><i></i></div>
+    </div>
+  </div>
+  <div id="progress" aria-hidden="true"></div>
+
+  <!-- 3D background (Three.js) -->
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="/" aria-label="CallNexAI home">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <span class="brand-name">CALLNEX<span>AI</span></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="/#solutions">Solutions</a>
+      <div class="has-dd"><a class="dd-toggle" href="/#verticals">Verticals <span class="chev"></span></a><div class="dd"><a href="/medicare"><i>M</i><b>Medicare</b></a><a href="/final-expense"><i>FE</i><b>Final Expense</b></a><a href="/aca"><i>ACA</i><b>ACA</b></a><a href="/mortgage-protection"><i>MP</i><b>Mortgage Protection</b></a><a href="/iul"><i>IUL</i><b>IUL</b></a></div></div>
+      <a href="/#process">How it works</a>
+      <a href="/packages">Packages</a>
+      <a href="/aged-leads">Aged Leads</a>
+      <a href="#contact">Contact</a>
+      <a class="btn btn-sm nav-cta-mobile" href="#contact">Book an Appointment</a>
+    </nav>
+    <button class="cart-btn" type="button" data-cart-open aria-label="Open cart"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.4l2.1 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.4 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span class="cart-count" hidden>0</span></button>
+    <a class="btn btn-sm nav-cta" href="#contact" data-magnetic>Book an Appointment</a>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="home" data-sec="Overview">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><a href="/#verticals">Verticals</a><i>/</i><span aria-current="page">Mortgage Protection</span></nav>
+          <p class="kicker reveal">Homeowners &middot; Life &middot; Living benefits</p>
+          <h1 class="hero-title" aria-label="Protect the home they worked for."><span class="w" style="--i:0" aria-hidden="true"><span class="grad">Protect</span></span> <span class="w" style="--i:1" aria-hidden="true"><span>the</span></span> <span class="w" style="--i:2" aria-hidden="true"><span class="grad">home</span></span> <span class="w" style="--i:3" aria-hidden="true"><span>they</span></span> <span class="w" style="--i:4" aria-hidden="true"><span>worked</span></span> <span class="w" style="--i:5" aria-hidden="true"><span>for.</span></span></h1>
+          <p class="lead reveal" style="--d:.35s">A mortgage is the biggest monthly promise most families make. CallNexAI helps licensed agents start conversations with homeowners who want their family to keep the home if life takes an unexpected turn.</p>
+          <div class="hero-actions reveal" style="--d:.5s">
+            <a class="btn" href="#contact" data-magnetic>Book an Appointment <span aria-hidden="true">&rarr;</span></a>
+            <a class="btn btn-ghost" href="/packages" data-magnetic>View Packages</a>
+          </div>
+          <ul class="pills reveal" style="--d:.65s"><li>New homeowners</li><li>Refinancers</li><li>Term life</li><li>Living benefits</li><li>Families</li></ul>
+        </div>
+        <button class="stage" data-stage="hero" id="heroStage" aria-label="Move your mouse, tap to spin: Interact with the 3D Mortgage Protection model"><span class="stage-hint">Move your mouse, tap to spin</span></button>
+      </div>
+      <a class="scroll-cue" href="#stats" aria-label="Scroll down"><span></span></a>
+    </section>
+    <section class="section answer" id="answer" data-sec="Quick answer"><div class="wrap"><div class="answer-box panel"><p class="kicker">Quick answer</p><h2>What are mortgage protection leads?</h2><p>Mortgage protection leads are homeowners who asked about life insurance that could help their family keep paying the mortgage if an income stops. CallNexAI delivers them to licensed agents as callback leads, and live transfers are available by custom quote. Mortgage protection is not PMI, which protects the lender, not the family.</p><div class="answer-links"><a class="btn btn-ghost btn-sm" href="/guides/how-to-compare-insurance-lead-types">How to compare lead types</a> <a class="btn btn-ghost btn-sm" href="/packages">See mortgage protection packages</a></div></div></div></section>
+    <section class="stats" id="stats" data-sec="By the numbers"><div class="wrap stats-grid"><div class="stat reveal tilt" style="--d:0.0s"><div class="stat-num"><span data-count="13" data-pre="$" data-suf="T+">0</span></div><div class="stat-label">Of outstanding U.S. mortgage debt</div><div class="stat-src">NY Fed &middot; 2026</div></div><div class="stat reveal tilt" style="--d:0.1s"><div class="stat-num"><span data-count="4" data-suf="M">0</span></div><div class="stat-label">Existing homes sold per year</div><div class="stat-src">NAR &middot; 2025</div></div><div class="stat reveal tilt" style="--d:0.2s"><div class="stat-num"><span data-count="30">0</span></div><div class="stat-label">Years: the most common mortgage term</div><div class="stat-src">Freddie Mac</div></div><div class="stat reveal tilt" style="--d:0.30000000000000004s"><div class="stat-num"><span data-count="0" data-pre="$">0</span></div><div class="stat-label">Paid to your family by PMI</div><div class="stat-src">Lender protection</div></div></div></section>
+    <div class="marquee mq-v" aria-hidden="true"><div class="marquee-track"><span>New homeowners</span><i></i><span>Refinancers</span><i></i><span>Term life</span><i></i><span>Living benefits</span><i></i><span>Families</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i><span>New homeowners</span><i></i><span>Refinancers</span><i></i><span>Term life</span><i></i><span>Living benefits</span><i></i><span>Families</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i><span>New homeowners</span><i></i><span>Refinancers</span><i></i><span>Term life</span><i></i><span>Living benefits</span><i></i><span>Families</span><i></i><span>Live Transfers</span><i></i><span>Lead Generation</span><i></i></div></div>
+    <section class="section" id="why" data-sec="Why Mortgage Protection"><div class="wrap"><header class="sec-head reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="3" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Why Mortgage Protection</p><h2>A promise made <span class="grad">every month</span></h2><p class="sub scrub">For most households the mortgage payment is the largest recurring bill, and it keeps coming whatever happens.</p></header><div class="insights"><article class="insight tilt reveal" style="--d:0.0s"><span class="ins-n">01</span><h3>Real, recurring debt</h3><p>Americans owe more than $13 trillion on home mortgages. For many families, one lost income could make the payment unmanageable.</p></article><article class="insight tilt reveal" style="--d:0.1s"><span class="ins-n">02</span><h3>A natural moment to talk</h3><p>Buying, refinancing or tapping equity is when people are thinking about their home and its obligations, so the conversation feels relevant.</p></article><article class="insight tilt reveal" style="--d:0.2s"><span class="ins-n">03</span><h3>Often confused with PMI</h3><p>Many buyers assume PMI protects them. It protects the lender. Clear education helps families understand what actually protects their household.</p></article></div></div></section>
+    <section class="section" id="explain" data-sec="How it compares"><div class="wrap"><header class="sec-head reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="4" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">How it compares</p><h2>Know what each product <span class="grad">really does</span></h2></header><p class="lead-p scrub reveal">People often hear &ldquo;mortgage insurance&rdquo; and assume it is one thing. These four products serve very different purposes. Details vary by carrier and state.</p><div class="vs"><article class="vs-card tilt reveal hot" style="--d:0.0s"><span class=vs-badge>Family-first</span><span class="vs-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#04241a" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg></span><h3>Mortgage protection</h3><span class="vs-sub">Agent-sold life coverage</span><dl><div><dt>Who is paid</dt><dd>Your chosen beneficiary</dd></div><div><dt>Benefit over time</dt><dd>Often level for the term</dd></div><div><dt>Flexibility</dt><dd>Family can use funds for the mortgage or other needs</dd></div><div><dt>Underwriting</dt><dd>Often simplified, with health questions</dd></div><div><dt>Protects</dt><dd>The family</dd></div></dl></article><article class="vs-card tilt reveal" style="--d:0.1s"><span class="vs-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#04241a" stroke-width="2" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5"/></svg></span><h3>Lender MPI</h3><span class="vs-sub">Sold with the loan</span><dl><div><dt>Who is paid</dt><dd>Typically the lender</dd></div><div><dt>Benefit over time</dt><dd>Often declines with the balance</dd></div><div><dt>Flexibility</dt><dd>Usually tied to the loan</dd></div><div><dt>Underwriting</dt><dd>Often limited questions</dd></div><div><dt>Protects</dt><dd>Loan repayment</dd></div></dl></article><article class="vs-card tilt reveal" style="--d:0.2s"><span class="vs-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#04241a" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h3>Term life</h3><span class="vs-sub">Traditional coverage</span><dl><div><dt>Who is paid</dt><dd>Your chosen beneficiary</dd></div><div><dt>Benefit over time</dt><dd>Level</dd></div><div><dt>Flexibility</dt><dd>Fully flexible</dd></div><div><dt>Underwriting</dt><dd>May need a medical exam</dd></div><div><dt>Protects</dt><dd>The family</dd></div></dl></article><article class="vs-card tilt reveal" style="--d:0.3s"><span class="vs-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#04241a" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><h3>PMI</h3><span class="vs-sub">Private mortgage insurance</span><dl><div><dt>Who is paid</dt><dd>The lender</dd></div><div><dt>Benefit over time</dt><dd>Not applicable</dd></div><div><dt>Flexibility</dt><dd>None</dd></div><div><dt>Underwriting</dt><dd>Based on the loan</dd></div><div><dt>Protects</dt><dd>The lender</dd></div></dl></article></div>
+ <p class="note reveal">General comparison. Product features, benefit amounts and underwriting vary by carrier and state. Some mortgage protection policies add living benefits for certain illnesses or events.</p></div></section>
+    <section class="section" id="audience" data-sec="Who you meet"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="5" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Who you meet</p><h2>Homeowners at a <span class="grad">turning point</span></h2></header><div class="triggers"><article class="trig tilt reveal" style="--d:0.00s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><h3>New homebuyers</h3><p>People who just closed on a home and are thinking about protecting the biggest purchase they will make.</p></article><article class="trig tilt reveal" style="--d:0.08s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></span><h3>Refinancers</h3><p>Owners who recently refinanced or took out a home equity line and want to align protection with the new loan.</p></article><article class="trig tilt reveal" style="--d:0.16s"><span class="trig-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="11" r=".6"/><circle cx="15" cy="11" r=".6"/><path d="M9 15c1.500 1.300 4.500 1.300 6 0"/></svg></span><h3>Growing families</h3><p>Households welcoming a child or relying on a single income who want security for the people living under the roof.</p></article></div></div></section>
+    <section class="section" id="process" data-sec="How we deliver"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="6" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">How CallNexAI delivers</p><h2>From first hello to <span class="grad">real conversations</span></h2></header><ol class="steps"><li class="step reveal" style="--d:0.0s"><span class="step-n">01</span><h3>Choose your territory</h3><p>Tell us your licensed states, carriers and how many conversations your team can handle each day.</p></li><li class="step reveal" style="--d:0.1s"><span class="step-n">02</span><h3>Craft clear messaging</h3><p>We create friendly, accurate outreach that explains the difference between PMI, MPI and life-based protection.</p></li><li class="step reveal" style="--d:0.2s"><span class="step-n">03</span><h3>Homeowners reach you</h3><p>Leads and live transfers arrive so your agents can listen, answer and qualify.</p></li><li class="step reveal" style="--d:0.3s"><span class="step-n">04</span><h3>Review and grow</h3><p>We look at quality together and scale what works, adjusting targeting as you learn.</p></li></ol></div></section>
+    <section class="section" id="compliance" data-sec="Compliance"><div class="wrap"><div class="compl panel reveal"><div><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="7" data-pad="2">00</span></span><span class="sn-line"></span></span><p class="kicker">Compliance essentials</p><h2>Honest <span class="grad">positioning</span></h2><p class="sub">Mortgage protection is easy to misrepresent. Clear language protects consumers and your license. Confirm rules with your carriers and counsel.</p></div><ul class="chk"><li><b>Never imply a lender affiliation.</b> Outreach must not suggest the agent works for the mortgage lender, servicer or government.</li><li><b>Use accurate product names.</b> Explain whether the policy is term life, whole life or another design, and who the beneficiary is.</li><li><b>Respect privacy rules.</b> Using mortgage or closing data for marketing can be restricted. Use compliant sources and honor consent.</li><li><b>Consent and Do Not Call.</b> Calls and texts require TCPA-compliant consent and Do Not Call compliance.</li><li><b>Disclose limitations.</b> Be clear about underwriting, exclusions, waiting periods and any living-benefit conditions.</li></ul></div></div></section>
+    <section class="section" id="faq" data-sec="FAQ"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="8" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Questions</p><h2>Frequently <span class="grad">asked</span></h2></header><div class="faq"><details class="reveal" style="--d:0.00s"><summary>Is mortgage protection the same as PMI?</summary><div class="ans">No. PMI protects the lender if the borrower defaults and pays nothing to the family. Mortgage protection is life insurance whose benefit goes to the beneficiary you choose.</div></details><details class="reveal" style="--d:0.05s"><summary>Does the benefit have to pay off the mortgage?</summary><div class="ans">Not necessarily. With life-based mortgage protection, the beneficiary receives the benefit and can choose how to use it, including paying the mortgage.</div></details><details class="reveal" style="--d:0.10s"><summary>Who do you target?</summary><div class="ans">New homeowners, refinancers and homeowners with a household income at risk, subject to state rules and your carrier guidelines.</div></details><details class="reveal" style="--d:0.15s"><summary>Do you offer live transfers?</summary><div class="ans">Yes. Leads and live transfers are both available depending on your package.</div></details><details class="reveal" style="--d:0.20s"><summary>Can you guarantee sales?</summary><div class="ans">No. Outcomes depend on your product, process and follow-up. We focus on connecting you with interested people and being transparent about performance.</div></details><details class="reveal" style="--d:0.25s"><summary>How do I get started?</summary><div class="ans">Submit the form below with your states and carriers and we will recommend a package.</div></details></div></div></section>
+    <section class="section" id="explore" data-sec="Other verticals"><div class="wrap"><header class="sec-head center reveal"><span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="9" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span><p class="kicker">Explore more</p><h2>Other <span class="grad">verticals</span></h2><p class="sub scrub">Each product has its own audience, rules and rhythm.</p></header><div class="related"><a class="rel tilt reveal" style="--d:0.00s" href="/medicare"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="vis-chip c1">Part A</span><span class="vis-chip c2">Part B</span><span class="vis-chip c3">Part D</span></div><div class="rel-b"><b>Medicare</b><span>Reach people turning 65 and beneficiaries comparing plans during enrollment windows.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.08s" href="/final-expense"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 21s-8-5.200-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></span><span class="vis-chip c1">Burial</span><span class="vis-chip c2">Cremation</span><span class="vis-chip c3">Legacy</span></div><div class="rel-b"><b>Final Expense</b><span>Connect with families who want simple, affordable coverage for end-of-life costs.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.16s" href="/aca"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5M3 17.500l9 5 9-5"/></svg></span><span class="vis-chip c1">Bronze</span><span class="vis-chip c2">Silver</span><span class="vis-chip c3">Gold</span></div><div class="rel-b"><b>ACA</b><span>Meet individuals and families comparing marketplace plans, subsidies and metal tiers.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a><a class="rel tilt reveal" style="--d:0.24s" href="/iul"><div class="vis" aria-hidden="true"><span class="vis-ring r2"></span><span class="vis-ring r1"></span><span class="vis-core"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#04241a" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span class="vis-chip c1">Floor</span><span class="vis-chip c2">Cap</span><span class="vis-chip c3">Cash value</span></div><div class="rel-b"><b>IUL</b><span>Start conversations with people exploring flexible, long-term protection and cash value.</span><em>Explore <span aria-hidden="true">&rarr;</span></em></div></a></div></div></section>
+    <section class="section" id="contact" data-sec="Contact">
+      <div class="wrap contact-grid">
+        <div class="contact-copy reveal">
+          <span class="sec-num" aria-hidden="true"><span class="sn-d"><span data-count="10" data-pad="2">00</span></span><span class="sn-line"></span><span class="sn-tot">/ 10</span></span>
+          <p class="kicker">Let&rsquo;s connect</p>
+          <h2>Talk about <span class="grad">Mortgage Protection</span> leads</h2>
+          <p class="sub">Tell us your states and carriers. We will outline a mortgage protection campaign for your agents.</p>
+          <a class="mail-link" href="mailto:info@callnexai.com"><span aria-hidden="true">&#9993;</span> info@callnexai.com</a>
+          <div class="social" data-social></div>
+        </div>
+        <div class="form-card reveal" style="--d:.15s">
+          <div class="progress">
+            <div class="progress-top"><span>Form completion</span><span id="formProgressText">0% complete</span></div>
+            <div class="progress-track"><div class="progress-fill" id="formProgressFill"></div></div>
+          </div>
+          <form id="bookingForm" action="/api/send" method="POST" novalidate>
+            <div class="grid2">
+              <div class="field"><label for="f-name">Full name *</label><input id="f-name" name="name" type="text" autocomplete="name" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-company">Company / agency</label><input id="f-company" name="company" type="text" autocomplete="organization"></div>
+              <div class="field"><label for="f-email">Work email *</label><input id="f-email" name="email" type="email" autocomplete="email" required><small class="err" aria-live="polite"></small></div>
+              <div class="field"><label for="f-phone">Phone / WhatsApp</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
+              <div class="field"><label for="f-service">Interested in</label>
+                <select id="f-service" name="service"><option value="">Select a service</option><option>Final Expense</option><option>Medicare</option><option>ACA</option><option>Mortgage Protection</option><option>IUL</option><option>Live Transfers</option><option>Lead Generation</option><option>Other</option></select>
+              </div>
+              <div class="field"><label for="f-date">Preferred date</label><input id="f-date" name="date" type="date"></div>
+              <div class="field full"><label for="f-message">How can we help?</label><textarea id="f-message" name="message" rows="4" placeholder="Tell us about your states, volume and goals..."></textarea></div>
+            </div>
+            <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <input type="hidden" name="source" value="website form">
+            <input type="hidden" name="package" id="f-package" value="">
+            <div class="pkg-chip" id="pkgChip" hidden><span>Asking about: <b id="pkgChipName"></b></span><button type="button" id="pkgChipX" aria-label="Remove selection">&times;</button></div>
+            <button class="btn btn-block" type="submit" id="formSubmit"><span class="spin" aria-hidden="true"></span><span class="submit-label">Send Appointment Request</span><span aria-hidden="true" class="arrow">&rarr;</span></button>
+            <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="sources"><div class="wrap"><h2>Sources &amp; notes</h2><ol><li><a href="https://www.newyorkfed.org/microeconomics/hhdc" target="_blank" rel="noopener noreferrer">Federal Reserve Bank of New York: Household Debt and Credit</a></li><li><a href="https://www.nar.realtor/research-and-statistics" target="_blank" rel="noopener noreferrer">National Association of Realtors: Existing-home sales</a></li><li><a href="https://www.freddiemac.com/pmms" target="_blank" rel="noopener noreferrer">Freddie Mac: Primary Mortgage Market Survey</a></li><li><a href="https://www.consumerfinance.gov/ask-cfpb/what-is-private-mortgage-insurance-en-122/" target="_blank" rel="noopener noreferrer">CFPB: Private mortgage insurance explained</a></li></ol><p>Figures are rounded and change over time; always confirm current rules, dates and amounts with the official source or the carrier before relying on them. CallNexAI is a lead generation and customer connection provider, not an insurance carrier, and this page is educational, not legal, tax or insurance advice.</p></div></section>
+  <footer class="footer">
+    <div class="wrap foot-cols">
+      <div>
+        <a class="brand" href="/" aria-label="CallNexAI home"><svg class="brand-icon"><use href="#logo-bot"/></svg><span class="brand-name">CALLNEX<span>AI</span></span></a>
+        <p>Smart insurance growth solutions. Smarter Connections. Better Opportunities.</p>
+        <div class="social" data-social></div>
+      </div>
+      <div><h2>Verticals</h2><ul><li><a href="/medicare">Medicare</a></li><li><a href="/final-expense">Final Expense</a></li><li><a href="/aca">ACA</a></li><li><a href="/mortgage-protection">Mortgage Protection</a></li><li><a href="/iul">IUL</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/#solutions">Solutions</a></li><li><a href="/#process">How it works</a></li><li><a href="/packages">Packages</a></li><li><a href="/aged-leads">Aged Leads</a></li><li><a href="/guides">Guides</a></li><li><a href="/about">About</a></li><li><a href="/#contact">Contact</a></li></ul></div>
+      <div><h2>Get in touch</h2><ul><li><a href="mailto:info@callnexai.com">info@callnexai.com</a></li><li><a href="/#contact">Book an appointment</a></li></ul></div>
+    </div>
+    <div class="wrap foot-legal">
+      <p>&copy; <span id="year">2026</span> CallNexAI. All rights reserved.</p>
+      <p>CallNexAI is a lead generation and customer connection provider. We are not an insurance carrier and are not affiliated with, endorsed by or connected to the U.S. government, the federal Medicare program or any health insurance marketplace. Information on this site is educational and is not legal, tax or insurance advice.</p>
+    </div>
+  </footer>
+
+  <!-- Thank-you overlay -->
+  <div class="thanks" id="thanks" role="dialog" aria-modal="true" aria-labelledby="thanksTitle" hidden>
+    <div class="thanks-card">
+      <div class="success-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M11 25L20 34L38 15" stroke="#8AF0CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <p class="eyebrow" id="thanksEyebrow">CallNexAI &middot; Request received</p>
+      <h3 id="thanksTitle">Thank you!</h3>
+      <p id="thanksText">Your appointment request has been submitted successfully. Our team will review your details and follow up with you soon.</p>
+      <button class="btn" type="button" id="thanksClose">Back to CallNexAI <span aria-hidden="true">&rarr;</span></button>
+      <div class="foot-tag">Smarter Connections. Better Opportunities.</div>
+    </div>
+  </div>
+
+  <!-- Nexa chat assistant -->
+  <button class="chat-fab" id="chatFab" aria-label="Chat with Nexa, our AI assistant" aria-expanded="false" aria-controls="chatPanel">
+    <svg class="fab-ico"><use href="#logo-bot"/></svg><span class="fab-dot"></span>
+  </button>
+  <section class="chat" id="chatPanel" aria-label="Nexa AI assistant" hidden>
+    <header class="chat-head">
+      <svg class="brand-icon"><use href="#logo-bot"/></svg>
+      <div><strong>Nexa</strong><span><i></i> AI assistant &middot; online</span></div>
+      <button type="button" class="x" id="chatClose" aria-label="Close chat">&times;</button>
+    </header>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="chat-chips" id="chatChips"></div>
+    <form class="chat-form" id="chatForm" autocomplete="off">
+      <input id="chatInput" type="text" placeholder="Type your question..." aria-label="Type your message" maxlength="300">
+      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 11.5L21 3l-8.5 18-2.2-7.3z"/></svg></button>
+    </form>
+  </section>
+
+  <noscript><p class="noscript">Please enable JavaScript for the full 3D experience. You can always reach us at <a href="mailto:info@callnexai.com">info@callnexai.com</a>.</p></noscript>
