@@ -62,8 +62,8 @@ const v = 'v11';
   <script is:inline src={`/assets/js/main.js?${v}`} defer></script>
   {scripts.map((s) => <script is:inline src={`${s}?${v}`} defer></script>)}
   <script is:inline>
-    /* Core Web Vitals: the Three.js scene (heavy on CPU) starts after first paint, on the first user interaction
-       (pointer, touch, scroll, key) or after 6 s, whichever comes first. Text, forms and links render first. */
+    /* Three.js scene: starts right after the page has painted. On phones it waits for the first touch/scroll
+       or 1.5 s at most, so text and buttons stay responsive while the 3D model loads. */
     (function () {
       var started = false, evs = ['pointermove', 'pointerdown', 'touchstart', 'scroll', 'keydown', 'wheel'];
       function go() {
@@ -72,8 +72,10 @@ const v = 'v11';
         import('/assets/js/scene.js').catch(function () { window.dispatchEvent(new Event('scene:fail')); });
       }
       function arm() {
+        var phone = Math.min(window.innerWidth, window.innerHeight) < 700 || !window.matchMedia('(hover: hover)').matches;
+        if (!phone) { (window.requestIdleCallback || setTimeout)(go, { timeout: 300 }); return; }
         evs.forEach(function (e) { window.addEventListener(e, go, { passive: true, once: true }); });
-        setTimeout(go, 6000);
+        setTimeout(go, 1500);
       }
       if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm, { once: true });
     })();
