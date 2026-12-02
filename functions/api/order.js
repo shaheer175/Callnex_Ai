@@ -1,11 +1,11 @@
 /*
  * POST /api/order - checkout.
- *  - Re-prices every line from functions/_lib/data.js (browser prices are never trusted).
+ *  - Re-prices every line from the server catalog: data.js defaults + admin prices in KV "pricing" (browser prices are never trusted).
  *  - Validates the customer and every line's own configuration (FORMS).
  *  - Saves the order to KV, emails the team + customer, optionally creates a Stripe Checkout session.
  *  - An order becomes PAID only through /api/stripe-webhook or an admin change.
  */
-import { json, readBody, sameOrigin, rateLimit, clean, buildOrder, agedCfg, newOrderId, saveOrder, logEvent, logError,
+import { json, readBody, sameOrigin, rateLimit, clean, buildOrder, agedCfg, catalogCfg, newOrderId, saveOrder, logEvent, logError,
   orderEmailText, notifyTeam, sendMail, createStripeSession, fmtMoney, fromEmail } from '../_lib/core.js';
 
 export async function onRequestPost({ request, env }) {
@@ -16,7 +16,7 @@ export async function onRequestPost({ request, env }) {
   if (clean(input.website) !== '') return json({ ok: true, order: 'CNX-0', mode: 'invoice' });
   if (!(await rateLimit(env, request, 'order', 8))) return json({ ok: false, error: 'Too many requests. Please wait a minute and try again.' }, 429);
 
-  const built = buildOrder(input, await agedCfg(env));
+  const built = buildOrder(input, await agedCfg(env), await catalogCfg(env));
   if (built.status) return json(built.body, built.status);
 
   const method = input.method === 'card' ? 'card' : 'invoice';

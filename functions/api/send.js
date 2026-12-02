@@ -2,8 +2,7 @@
  * POST /api/send - appointment form + Nexa chat leads.
  * name + valid email required, honeypot "website", per-IP rate limit, saved in KV (appt:<id>), email to the team.
  */
-import { CATALOG } from '../_lib/data.js';
-import { json, clean, cleanMultiline, validEmail, readBody, sameOrigin, rateLimit, saveAppt, randomId, logError, notifyTeam, fromEmail } from '../_lib/core.js';
+import { json, clean, cleanMultiline, validEmail, readBody, sameOrigin, rateLimit, catalogCfg, saveAppt, randomId, logError, notifyTeam, fromEmail } from '../_lib/core.js';
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ ok: false, error: 'Forbidden.' }, 403);
@@ -24,7 +23,7 @@ export async function onRequestPost({ request, env }) {
   let pkg = '';
   if (pkgId) {
     const [pid, tier] = pkgId.split(':');
-    const p = CATALOG[pid];
+    const p = (await catalogCfg(env))[pid];
     if (p?.quote) pkg = `${p.name} - custom quote requested`;
     else if (p?.tiers?.[tier]) {
       const t = p.tiers[tier], unit = t.total / t.qty;

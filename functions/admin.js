@@ -6,11 +6,13 @@
  *  Orders: pipeline Pending -> Active (admin confirms payment received + work started) -> Delivered (admin completes).
  *          Board and table views, search, detail drawer with a timestamped status history.
  *  Appointments: requests from the appointment forms + chat assistant, New -> Contacted -> Closed.
+ *  Pricing: package quantities + prices -> KV key "pricing" (site, /api/packages and checkout use them).
  *  Aged leads: prices, stock, previously-sold, states, on/off, budgets, min order -> KV key "aged".
  */
-import { AGED_DEFAULT } from './_lib/data.js';
+import { AGED_DEFAULT, CATALOG } from './_lib/data.js';
 import { h, fmtMoney, clean, hmacHex, timingSafeEqual, rateLimit, agedCfg, listOrders, loadOrder, saveOrder, readBody,
-  ORDER_STAGES, orderStage, setOrderStage, APPT_STAGES, listAppts, loadAppt, saveAppt, verifyPassword } from './_lib/core.js';
+  ORDER_STAGES, orderStage, setOrderStage, APPT_STAGES, listAppts, loadAppt, saveAppt, verifyPassword,
+  catalogCfg, pricingFromForm } from './_lib/core.js';
 
 const COOKIE = 'cnxadmin';
 const TTL = 8 * 3600;
@@ -95,6 +97,7 @@ td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:middle}tr.r
 .tot{display:flex;justify-content:flex-end;gap:16px;margin-top:6px;color:var(--mut);flex-wrap:wrap}.tot b{color:var(--txt)}
 ol.tl{list-style:none;margin:0;padding:0 0 0 4px}ol.tl li{position:relative;padding:0 0 12px 22px;border-left:1px solid var(--line2)}ol.tl li:last-child{border-left-color:transparent}ol.tl li::before{content:"";position:absolute;left:-6px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px rgba(113,232,189,.6)}ol.tl span{display:block;color:var(--mut);font-size:12.5px}
 form.inline{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}
+tr.grp td{background:rgba(113,232,189,.05);padding-top:14px}table.price input{padding:7px 9px}
 table.ag{font-size:13px}table.ag td{padding:6px 8px}table.ag th{padding:6px 8px}table.ag input[type=text]{padding:6px 8px;width:auto}
 pre{white-space:pre-wrap;font-size:12px;color:var(--mut);margin:0}
 .login{min-height:100vh;display:grid;place-items:center;padding:24px}
@@ -111,7 +114,8 @@ const ICON = {
   dashboard: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
   orders: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/>',
   appointments: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
-  aged: '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  pricing: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  aged: '<path d="M12 6v12M9 9h4.5a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3H15"/><circle cx="12" cy="12" r="9"/>',
 };
 
 function doc(title, body, status = 200, extra = {}) {
@@ -127,7 +131,7 @@ function shell(active, csrf, title, msg, body, opts = {}) {
   const nv = (tab, label, badge) => `<a class="nv${active === tab ? ' on' : ''}" href="/admin?tab=${tab}"${active === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[tab]}</svg>${label}${badge ? `<b>${badge}</b>` : ''}</a>`;
   return doc(title, `<div class="app">
 <aside class="side"><div class="brand">${CUBE}<div>CallNexAI<small>CRM</small></div></div>
-${nv('dashboard', 'Dashboard')}${nv('orders', 'Orders', opts.pending)}${nv('appointments', 'Appointments', opts.newAppts)}${nv('aged', 'Aged leads')}
+${nv('dashboard', 'Dashboard')}${nv('orders', 'Orders', opts.pending)}${nv('appointments', 'Appointments', opts.newAppts)}${nv('pricing', 'Pricing')}${nv('aged', 'Aged leads')}
 <form method="post"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf" value="${h(csrf)}"><button type="submit" class="ghost sm">Sign out</button></form></aside>
 <main class="main"><div class="head"><h1>${h(title)}</h1>${opts.headRight || ''}</div>
 ${msg ? `<div class="msg" role="status">${h(msg)}</div>` : ''}${body}</main></div>${opts.drawer || ''}`);
@@ -255,6 +259,41 @@ const counts = (orders, appts) => {
 const badges = (c) => ({ pending: c.pending || '', newAppts: c.newAppts || '' });
 
 /* ------------------------------------------------------------------ pages */
+function pricingPage(cat, csrf, msg, errors = []) {
+  let changed = 0;
+  const rows = Object.entries(cat).map(([pid, p]) => {
+    if (p.quote || !p.tiers) return `<tr class="grp"><td colspan="5"><b>${h(p.name)}</b> <span class="mut">· custom quote, no fixed price</span></td></tr>`;
+    return `<tr class="grp"><td colspan="5"><b>${h(p.name)}</b></td></tr>` + Object.entries(p.tiers).map(([tid, t]) => {
+      const d = CATALOG[pid].tiers[tid];
+      const diff = d.qty !== t.qty || d.total !== t.total;
+      if (diff) changed++;
+      const k = `p_${pid}_${tid}_`;
+      return `<tr class="row"><td>${h(t.name)}${diff ? ' <span class="pill st-active" title="Changed from default">edited</span>' : ''}</td>
+        <td><input type="number" inputmode="numeric" min="1" max="100000" step="1" name="${k}qty" value="${t.qty}" aria-label="${h(p.name)} ${h(t.name)} quantity" data-q style="width:96px"> <span class="mut">${h(p.label)}</span></td>
+        <td>$ <input type="number" inputmode="decimal" min="1" max="1000000" step="0.01" name="${k}total" value="${t.total}" aria-label="${h(p.name)} ${h(t.name)} package price" data-t style="width:120px"></td>
+        <td><b data-u>$${fmtMoney(Math.round((t.total / t.qty) * 100) / 100)}</b> <span class="mut">/ ${h(p.unit)}</span></td>
+        <td class="mut hide-m" style="font-size:12.5px">Default ${d.qty} for $${fmtMoney(d.total)}</td></tr>`;
+    }).join('');
+  }).join('');
+  return shell('pricing', csrf, 'Pricing', msg, `
+${errors.length ? `<div class="msg" role="alert" style="border-color:rgba(255,90,90,.5);background:rgba(255,90,90,.1)"><b>Nothing was saved.</b><br>${errors.map((e) => h(e)).join('<br>')}</div>` : ''}
+<p class="mut">Package prices for the Packages page, cart and checkout. Every order is priced on the server from these numbers, so a change applies to new orders right after you save. Existing orders keep the price they were placed at. Aged lead prices are on the <a href="/admin?tab=aged">Aged leads</a> page.</p>
+<form method="post" onsubmit="return confirm('Save these prices? The website and checkout will use them immediately.')">
+  <input type="hidden" name="action" value="pricing_save"><input type="hidden" name="csrf" value="${h(csrf)}">
+  <section class="panel scroll"><table class="price"><thead><tr><th>Package</th><th>Quantity</th><th>Package price</th><th>Per unit</th><th class="hide-m">Default</th></tr></thead><tbody>${rows}</tbody></table></section>
+  <div class="acts"><button type="submit">Save prices</button></div>
+</form>
+${changed ? `<form method="post" onsubmit="return confirm('Put every package back to the default price?')" style="margin-top:6px"><input type="hidden" name="action" value="pricing_reset"><input type="hidden" name="csrf" value="${h(csrf)}"><button type="submit" class="ghost sm">Reset all to defaults (${changed} edited)</button></form>` : ''}
+<script>
+document.querySelectorAll('table.price tr.row').forEach(function (tr) {
+  var q = tr.querySelector('[data-q]'), t = tr.querySelector('[data-t]'), u = tr.querySelector('[data-u]');
+  function up() { var a = Number(q.value), b = Number(t.value); u.textContent = a > 0 && b > 0 ? '$' + (Math.round(b / a * 100) / 100).toLocaleString('en-US') : '-'; }
+  q.addEventListener('input', up); t.addEventListener('input', up);
+});
+</script>`);
+}
+
+
 function dashboardPage(orders, appts, csrf, msg, errs) {
   const c = counts(orders, appts);
   const paid = orders.filter((o) => o.payment_status === 'paid' && orderStage(o) !== 'cancelled');
@@ -410,6 +449,7 @@ export async function onRequestGet({ request, env }) {
   const msg = p('msg'), q = p('q'), status = p('status'), open = p('open');
   const tab = p('tab') || 'dashboard';
   if (tab === 'aged') return agedPage(await agedCfg(env), csrf, msg);
+  if (tab === 'pricing') return pricingPage(await catalogCfg(env), csrf, msg);
   const [orders, appts] = await Promise.all([listOrders(env), listAppts(env)]);
   if (tab === 'orders') {
     const view = p('view') === 'table' ? 'table' : 'board';
@@ -446,6 +486,17 @@ export async function onRequestPost({ request, env }) {
   if (!timingSafeEqual(String(f.csrf ?? ''), await csrfFor(env, exp))) return doc('Expired', '<div class="login"><div class="lcard"><h1>Session expired</h1><p class="mut"><a href="/admin">Reload</a></p></div></div>', 403);
 
   if (f.action === 'logout') return redirect('/admin', `${COOKIE}=; Path=/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict`);
+
+  if (f.action === 'pricing_save') {
+    const { pricing, errors } = pricingFromForm(f);
+    if (errors.length) return pricingPage(await catalogCfg(env), await csrfFor(env, exp), '', errors);
+    await env.STORE.put('pricing', JSON.stringify(pricing));
+    return redirect('/admin?tab=pricing&msg=' + encodeURIComponent('Prices saved. The website and checkout use them now.'));
+  }
+  if (f.action === 'pricing_reset') {
+    await env.STORE.delete('pricing');
+    return redirect('/admin?tab=pricing&msg=' + encodeURIComponent('All package prices are back to the defaults.'));
+  }
 
   if (f.action === 'clear_errors') {
     const r = await env.STORE.list({ prefix: 'err:' });

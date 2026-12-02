@@ -295,6 +295,34 @@ describe('/admin auth', () => {
     const r = await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'stage', csrf, order: 'CNX-000000-AAAAA', to: 'active', back: 'https://evil.example/admin' }) }) });
     expect(r.headers.get('Location').startsWith('/admin?tab=orders')).toBe(true);
   });
+  it('pricing page saves package prices; site, checkout and team email use them; bad input saves nothing', async () => {
+    const env = makeEnv();
+    const cookie = cookieFrom(await login(env, 'test-admin-key'));
+    let page = await (await adminGet({ env, request: req('/admin?tab=pricing', { headers: { Cookie: cookie } }) })).text();
+    expect(page).toContain('name="p_fe-leads_starter_total" value="800"');
+    const csrf = page.match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+    const fields = Object.fromEntries([...page.matchAll(/name="(p_[^"]+)" value="([^"]+)"/g)].map((m) => [m[1], m[2]]));
+    const post = (extra) => adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'pricing_save', csrf, ...fields, ...extra }) }) });
+
+    const bad = await post({ 'p_fe-leads_starter_total': '-5' });
+    expect(bad.status).toBe(200);
+    expect(await bad.text()).toContain('Nothing was saved');
+    expect(await env.STORE.get('pricing')).toBeNull();
+
+    expect((await post({ 'p_fe-leads_starter_qty': '60', 'p_fe-leads_starter_total': '900' })).status).toBe(303);
+    const d = await (await packagesGet({ env })).json();
+    expect(d.products.find((p) => p.id === 'fe-leads').tiers.starter).toMatchObject({ qty: 60, total: 900 });
+    expect(d.products.find((p) => p.id === 'fe-leads').tiers.pro).toMatchObject({ qty: 100, total: 1400 });
+
+    const o = await (await orderPost({ env, request: jsonReq('/api/order', { customer: CUSTOMER, items: [{ lid: 'a', id: 'fe-leads:starter', config: CB, price: 1 }] }) })).json();
+    expect(o.total).toBe(900);
+    page = await (await adminGet({ env, request: req('/admin?tab=pricing', { headers: { Cookie: cookie } }) })).text();
+    expect(page).toContain('edited');
+
+    await adminPost({ env, request: req('/admin', { method: 'POST', headers: { Cookie: cookie }, body: form({ action: 'pricing_reset', csrf }) }) });
+    const d2 = await (await packagesGet({ env })).json();
+    expect(d2.products.find((p) => p.id === 'fe-leads').tiers.starter).toMatchObject({ qty: 50, total: 800 });
+  });
   it('email errors show on the dashboard and can be cleared', async () => {
     const env = makeEnv();
     await env.STORE.put('err:2026-12-02T18:10:27.275Z-KYWS', 'send: Resend 403');

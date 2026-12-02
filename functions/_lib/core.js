@@ -338,8 +338,46 @@ export function agedPublic(c) {
   return out;
 }
 
-export function publicCatalog() {
-  return Object.entries(CATALOG).map(([id, p]) => ({
+/** Package catalog with the admin's saved prices (KV key "pricing") applied over the defaults in data.js. */
+export async function catalogCfg(env) {
+  let saved = null;
+  try { saved = env?.STORE ? JSON.parse((await env.STORE.get('pricing')) || 'null') : null; } catch { saved = null; }
+  return mergePricing(saved);
+}
+export function mergePricing(saved) {
+  const out = JSON.parse(JSON.stringify(CATALOG));
+  if (!saved || typeof saved !== 'object') return out;
+  for (const [pid, p] of Object.entries(out)) {
+    if (p.quote || !p.tiers) continue;
+    for (const [tid, t] of Object.entries(p.tiers)) {
+      const v = saved[pid]?.[tid];
+      if (!v) continue;
+      const qty = Number(v.qty), total = Number(v.total);
+      if (Number.isInteger(qty) && qty >= 1 && qty <= 100000) t.qty = qty;
+      if (Number.isFinite(total) && total >= 1 && total <= 1000000) t.total = Math.round(total * 100) / 100;
+    }
+  }
+  return out;
+}
+/** Read the pricing form (fields p_<pid>_<tier>_qty / _total). Returns {pricing, errors}. Invalid cells keep nothing and are reported. */
+export function pricingFromForm(f) {
+  const pricing = {}, errors = [];
+  for (const [pid, p] of Object.entries(CATALOG)) {
+    if (p.quote || !p.tiers) continue;
+    for (const [tid, t] of Object.entries(p.tiers)) {
+      const k = `p_${pid}_${tid}_`;
+      const qs = String(f[`${k}qty`] ?? '').trim(), ts = String(f[`${k}total`] ?? '').replace(/[$,\s]/g, '');
+      const qty = Number(qs), total = Number(ts);
+      if (!/^\d+$/.test(qs) || qty < 1 || qty > 100000) { errors.push(`${p.name} ${t.name}: quantity must be a whole number from 1 to 100,000.`); continue; }
+      if (!/^\d+(\.\d{1,2})?$/.test(ts) || total < 1 || total > 1000000) { errors.push(`${p.name} ${t.name}: package price must be between $1 and $1,000,000.`); continue; }
+      (pricing[pid] ||= {})[tid] = { qty, total: Math.round(total * 100) / 100 };
+    }
+  }
+  return { pricing, errors };
+}
+
+export function publicCatalog(catalog = CATALOG) {
+  return Object.entries(catalog).map(([id, p]) => ({
     id, name: p.name, unit: p.unit, label: p.label || `${p.unit}s`, quote: !!p.quote,
     tiers: Object.fromEntries(Object.entries(p.tiers || {}).map(([k, t]) => [k, { name: t.name, qty: t.qty, total: t.total }])),
   }));
@@ -351,7 +389,7 @@ export function publicCatalog() {
  * Validate + re-price an order (pure). Returns {status, body} on failure or {lines, customer, subtotal} on success.
  * Any price, total or budget sent by the browser is ignored or validated against server data.
  */
-export function buildOrder(input, aged) {
+export function buildOrder(input, aged, catalog = CATALOG) {
   const cu = input && typeof input.customer === 'object' && input.customer ? input.customer : {};
   const errors = { customer: {}, items: {} };
   const name = clean(cu.name, 120), agency = clean(cu.agency, 160);
@@ -398,7 +436,7 @@ export function buildOrder(input, aged) {
       continue;
     }
     const [pid = '', tier = ''] = id.split(':');
-    const p = CATALOG[pid];
+    const p = catalog[pid];
     if (!p || p.quote || !p.tiers?.[tier]) continue;
     const t = p.tiers[tier];
     const [e, snap] = validateConfig(pid, it.config);
