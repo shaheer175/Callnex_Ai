@@ -11,7 +11,7 @@
 ## 2. KV namespace (orders, lead backups, aged-lead settings, rate limits)
 1. **Workers & Pages -> KV -> Create namespace** named `callnexai-store` (or `npx wrangler kv namespace create STORE`).
 2. Pages project -> **Settings -> Bindings -> Add -> KV namespace**: variable name `STORE`, namespace `callnexai-store`. Add it for **Production and Preview**.
-3. Optional: paste the namespace id into `wrangler.toml` for local `wrangler pages dev`.
+3. There is intentionally no `wrangler.toml`: if one exists, Cloudflare Pages takes bindings from it and ignores the dashboard. Local dev passes bindings as flags (`npx wrangler pages dev dist --kv STORE`).
 
 ## 3. Secrets (Settings -> Variables and Secrets, type "Secret")
 | Name | Required | Value |
