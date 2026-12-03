@@ -11,6 +11,13 @@ export const SITE_UPDATED = '2026-12-02';
 const PAGES = {
   '/glossary': GLOSSARY_REVIEWED,
   '/faq': FAQ_REVIEWED,
+  '/live-transfers': '2026-12-03',
+  '/aged-leads': '2026-12-03',
+  '/medicare': '2026-12-03',
+  '/final-expense': '2026-12-03',
+  '/aca': '2026-12-03',
+  '/mortgage-protection': '2026-12-03',
+  '/iul': '2026-12-03',
   ...Object.fromEntries(GUIDES.map((g) => [`/guides/${g.slug}`, g.reviewed])),
 };
 

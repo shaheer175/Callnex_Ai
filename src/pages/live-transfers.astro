@@ -1,0 +1,104 @@
+---
+import ContentPage from '../layouts/ContentPage.astro';
+import { SITE, serviceJsonLd } from '../lib/seo.js';
+import { GUIDES } from '../content/guides.js';
+
+const url = `${SITE}/live-transfers`;
+const REVIEWED = '2026-12-03';
+const FAQ = [
+  { q: 'What is an insurance live transfer?', a: 'A phone call where a prospect who has confirmed interest is warm-transferred to your licensed agent in real time, so your agent starts the conversation without dialing or waiting for a callback.' },
+  { q: 'Which lines of insurance offer live transfers?', a: 'Final Expense, Medicare and ACA live transfers are available as fixed packages. Mortgage Protection and IUL live transfers are available by custom quote based on your states and volume.' },
+  { q: 'Where can transfers be sent?', a: 'To the number you choose: a mobile, office line, CRM softphone, dialer or VoIP number. You also set your hours, time zone and daily cap.' },
+  { q: 'When does a transfer count as billable?', a: 'Billable rules are set before launch. For example, Final Expense transfers have a 120-second billable buffer; for other lines, the buffer and disconnect rules are agreed with you in writing.' },
+  { q: 'Do your representatives sell or enroll anyone?', a: 'No. Screeners confirm interest and basic details and introduce your agent. Your licensed agent handles all regulated sales, plan discussion and enrollment steps.' },
+  { q: 'Do you guarantee sales from live transfers?', a: 'No. Results depend on your agents, products, pricing and availability. CallNexAI does not promise outcomes.' },
+];
+const guides = ['how-to-prepare-for-insurance-live-transfers', 'final-expense-live-transfer-setup', 'final-expense-leads-vs-live-transfers', 'how-to-compare-insurance-lead-types'].map((s) => GUIDES.find((g) => g.slug === s));
+
+const meta = {
+  title: 'Insurance Live Transfers for Licensed Agents | CallNexAI',
+  description: 'Warm-transferred insurance calls to your licensed agents: Final Expense, Medicare and ACA live transfer packages, plus Mortgage Protection and IUL by custom quote. See how it works.',
+  path: '/live-transfers',
+  pageType: 'WebPage',
+  lastReviewed: REVIEWED,
+  service: { name: 'Insurance live transfers', serviceType: 'Insurance live transfers', description: 'Warm transfers of interested insurance prospects to licensed agents for Final Expense, Medicare and ACA, with Mortgage Protection and IUL by custom quote.' },
+  jsonld: [
+    { '@type': 'FAQPage', '@id': `${url}#faq`, mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+      { '@type': 'ListItem', position: 2, name: 'Live Transfers', item: url },
+    ] },
+  ],
+};
+---
+<ContentPage meta={meta}>
+  <section class="section guide">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><span aria-current="page">Live Transfers</span></nav>
+      <p class="kicker">Final Expense &middot; Medicare &middot; ACA &middot; Mortgage Protection &middot; IUL</p>
+      <h1>Insurance live transfers to your <span class="grad">licensed agents</span></h1>
+
+      <div class="answer-box panel">
+        <p class="kicker">Quick answer</p>
+        <h2>What are insurance live transfers?</h2>
+        <p>Insurance live transfers are calls from people who asked about coverage and confirmed they want to talk now, warm-transferred to your licensed agent in real time. CallNexAI offers Final Expense, Medicare and ACA live transfer packages, and Mortgage Protection and IUL transfers by custom quote, routed to the number and hours you choose.</p>
+      </div>
+
+      <div class="guide-cta">
+        <a class="btn" href="/packages">See live transfer packages <span aria-hidden="true">&rarr;</span></a>
+        <a class="btn btn-ghost" href="/#contact">Book an Appointment</a>
+      </div>
+
+      <div class="prose">
+        <h2>How a live transfer works</h2>
+        <ol>
+          <li><b>A consumer asks for help.</b> People respond to ads, landing pages and online funnels about a specific type of coverage.</li>
+          <li><b>Screening.</b> A representative confirms the request, location and willingness to speak with a licensed agent now. Final Expense screening also checks budget, an active bank account and decision-maker status.</li>
+          <li><b>Warm introduction.</b> The representative introduces the caller and transfers the call to your number: mobile, office line, CRM softphone, dialer or VoIP.</li>
+          <li><b>Your agent takes over.</b> Everything that needs a license, from needs analysis to application or enrollment, is handled by your agent.</li>
+        </ol>
+
+        <h2>Live transfers by line of insurance</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Line</th><th>How it's offered</th><th>What the screener confirms</th></tr></thead>
+          <tbody>
+            <tr><td><a href="/final-expense">Final Expense</a></td><td>Starter, Professional and Elite packages</td><td>Interest, active bank account, affordability, decision-maker status</td></tr>
+            <tr><td><a href="/medicare">Medicare</a></td><td>Starter, Professional and Elite packages</td><td>The request, location or service-area match, willingness to talk; unlicensed staff never recommend or enroll</td></tr>
+            <tr><td><a href="/aca">ACA</a></td><td>Starter, Professional and Elite packages</td><td>The request, ZIP or county, coverage timing, availability now</td></tr>
+            <tr><td><a href="/mortgage-protection">Mortgage Protection</a></td><td>Custom quote by states and volume</td><td>Homeowner status, interest, willingness to speak now</td></tr>
+            <tr><td><a href="/iul">IUL</a></td><td>Custom quote by states and volume</td><td>A genuine inquiry and that the prospect wants to speak with a licensed agent now</td></tr>
+          </tbody>
+        </table></div>
+        <p>Current prices are on the <a href="/packages">packages page</a>.</p>
+
+        <h2>What you set before launch</h2>
+        <ul>
+          <li>Licensed states, target geography, age range and approved filters</li>
+          <li>Transfer number and routing (CRM or dialer details), operating hours, time zone and daily cap</li>
+          <li>Approved qualification script and required data fields</li>
+          <li>Billable buffer and disconnect rules, agreed in writing</li>
+        </ul>
+        <p>Final Expense live transfers typically run about 3 to 4 qualified transfers per hour with a 10 to 15 minute average wait, subject to campaign conditions, and you can view, listen to and download recordings and switch between Available and Paused in the CRM.</p>
+
+        <h2>Live transfers or callback leads?</h2>
+        <p>Live transfers save dialing time but need agents ready to answer during your hours. Callback leads let you choose when to call. Many agencies use both. See <a href="/guides/final-expense-leads-vs-live-transfers">leads vs live transfers</a>, or buy <a href="/aged-leads">aged insurance leads</a> by budget.</p>
+      </div>
+
+      <section class="prose" aria-labelledby="faqh"><h2 id="faqh">Frequently asked questions</h2></section>
+      <div class="faq">
+        {FAQ.map((f) => (<details><summary>{f.q}</summary><div class="ans">{f.a}</div></details>))}
+      </div>
+
+      <section class="prose" aria-labelledby="gh"><h2 id="gh">Guides</h2></section>
+      <div class="guide-list">
+        {guides.map((g) => (<a class="guide-card" href={`/guides/${g.slug}`}><h3>{g.title}</h3><p>{g.description}</p></a>))}
+      </div>
+
+      <div class="guide-cta">
+        <a class="btn" href="/packages">See live transfer packages <span aria-hidden="true">&rarr;</span></a>
+        <a class="btn btn-ghost" href="/#contact">Book an Appointment</a>
+      </div>
+      <p class="guide-note">CallNexAI is a lead generation and customer connection provider, not an insurance carrier or agency. Your agency is responsible for its own compliance with carrier, state and federal rules.</p>
+    </div>
+  </section>
+</ContentPage>

@@ -1,6 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import meta from '../fragments/iul.json';
-import body from '../fragments/iul.html?raw';
+import raw from '../fragments/iul.html?raw';
+import { withRelated } from '../lib/related.js';
+
+const body = withRelated(raw, 'iul', '/iul');
 ---
 <Layout meta={meta} body={body} />
