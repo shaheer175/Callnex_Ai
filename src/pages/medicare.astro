@@ -1,6 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import meta from '../fragments/medicare.json';
-import body from '../fragments/medicare.html?raw';
+import raw from '../fragments/medicare.html?raw';
+import { withRelated } from '../lib/related.js';
+
+const body = withRelated(raw, 'medicare', '/medicare');
 ---
 <Layout meta={meta} body={body} />

@@ -1,6 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import meta from '../fragments/final-expense.json';
-import body from '../fragments/final-expense.html?raw';
+import raw from '../fragments/final-expense.html?raw';
+import { withRelated } from '../lib/related.js';
+
+const body = withRelated(raw, 'final-expense', '/final-expense');
 ---
 <Layout meta={meta} body={body} />

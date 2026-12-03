@@ -1,6 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import meta from '../fragments/aca.json';
-import body from '../fragments/aca.html?raw';
+import raw from '../fragments/aca.html?raw';
+import { withRelated } from '../lib/related.js';
+
+const body = withRelated(raw, 'aca', '/aca');
 ---
 <Layout meta={meta} body={body} />

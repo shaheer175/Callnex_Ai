@@ -30,6 +30,7 @@ export function GET() {
     `- [ACA](${SITE}/aca): ACA marketplace health insurance leads and live transfers.`,
     `- [Mortgage Protection](${SITE}/mortgage-protection): mortgage protection leads; live transfers by custom quote.`,
     `- [IUL](${SITE}/iul): indexed universal life leads; live transfers by custom quote.`,
+    `- [Live transfers](${SITE}/live-transfers): how insurance live transfers work across all lines, what screeners confirm and what you set before launch.`,
     '',
     '## Buying',
     '',
