@@ -30,13 +30,68 @@ const meta = {
     ] },
   ],
 };
+const LINES = [
+  { id: 'fe', tag: 'FE', name: 'Final Expense', href: '/final-expense', mode: 'Starter, Professional and Elite packages', pkg: true, confirms: 'Interest, active bank account, affordability, decision-maker status' },
+  { id: 'med', tag: 'Med', name: 'Medicare', href: '/medicare', mode: 'Starter, Professional and Elite packages', pkg: true, confirms: 'The request, location or service-area match, willingness to talk; unlicensed staff never recommend or enroll' },
+  { id: 'aca', tag: 'ACA', name: 'ACA', href: '/aca', mode: 'Starter, Professional and Elite packages', pkg: true, confirms: 'The request, ZIP or county, coverage timing, availability now' },
+  { id: 'mp', tag: 'MP', name: 'Mortgage Protection', href: '/mortgage-protection', mode: 'Custom quote by states and volume', pkg: false, confirms: 'Homeowner status, interest, willingness to speak now' },
+  { id: 'iul', tag: 'IUL', name: 'IUL', href: '/iul', mode: 'Custom quote by states and volume', pkg: false, confirms: 'A genuine inquiry and that the prospect wants to speak with a licensed agent now' },
+];
+const STEPS = [
+  { t: 'A consumer asks for help.', d: 'People respond to ads, landing pages and online funnels about a specific type of coverage.', icon: 'M4 5h16v10H8l-4 4V5z' },
+  { t: 'Screening.', d: 'A representative confirms the request, location and willingness to speak with a licensed agent now. Final Expense screening also checks budget, an active bank account and decision-maker status.', icon: 'M9 12l2 2 4-4M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z' },
+  { t: 'Warm introduction.', d: 'The representative introduces the caller and transfers the call to your number: mobile, office line, CRM softphone, dialer or VoIP.', icon: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z' },
+  { t: 'Your agent takes over.', d: 'Everything that needs a license, from needs analysis to application or enrollment, is handled by your agent.', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0' },
+];
+const SETUP = [
+  'Licensed states, target geography, age range and approved filters',
+  'Transfer number and routing (CRM or dialer details), operating hours, time zone and daily cap',
+  'Approved qualification script and required data fields',
+  'Billable buffer and disconnect rules, agreed in writing',
+];
 ---
 <ContentPage meta={meta}>
-  <section class="section guide">
+  <section class="section ltx" id="live">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><span aria-current="page">Live Transfers</span></nav>
-      <p class="kicker">Final Expense &middot; Medicare &middot; ACA &middot; Mortgage Protection &middot; IUL</p>
-      <h1>Insurance live transfers to your <span class="grad">licensed agents</span></h1>
+      <header class="ltx-hero">
+        <div class="ltx-hero-l">
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><i>/</i><span aria-current="page">Live Transfers</span></nav>
+          <p class="kicker">Final Expense &middot; Medicare &middot; ACA &middot; Mortgage Protection &middot; IUL</p>
+          <h1>Insurance live transfers to your <span class="grad">licensed agents</span></h1>
+          <p class="ltx-lead">Screened, ready-to-talk callers warm-transferred to the number and hours you choose. Your agent picks up a live conversation instead of dialing.</p>
+          <div class="ltx-cta">
+            <a class="btn" href="/packages">See live transfer packages <span aria-hidden="true">&rarr;</span></a>
+            <a class="btn btn-ghost" href="/#contact">Book an Appointment</a>
+          </div>
+          <ul class="ltx-chips" aria-label="At a glance">
+            <li><b>5</b><span>lines of insurance</span></li>
+            <li><b>Real time</b><span>warm introduction</span></li>
+            <li><b>Your rules</b><span>hours, states, daily cap</span></li>
+          </ul>
+        </div>
+
+        <div class="ltx-call" aria-hidden="true">
+          <div class="ltx-call-card">
+            <div class="ltx-call-top"><span class="ltx-live"><i></i>Live</span><span class="ltx-timer" data-lt-timer>00:00</span></div>
+            <div class="ltx-flow">
+              <div class="ltx-node" data-lt-node="0"><span class="ltx-ava">
+                <svg viewBox="0 0 24 24"><path d="M4 5h16v10H8l-4 4V5z"/></svg></span><b>Consumer</b><small>Asked for coverage</small></div>
+              <div class="ltx-wire"><i></i><i></i><i></i></div>
+              <div class="ltx-node" data-lt-node="1"><span class="ltx-ava">
+                <svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg></span><b>Screener</b><small>Confirms interest</small></div>
+              <div class="ltx-wire"><i></i><i></i><i></i></div>
+              <div class="ltx-node" data-lt-node="2"><span class="ltx-ava">
+                <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span><b>Your agent</b><small>Takes the call</small></div>
+            </div>
+            <div class="ltx-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="ltx-status"><span data-lt-status>Request received</span></p>
+            <div class="ltx-checks">
+              <span data-lt-check="0">Interest</span><span data-lt-check="1">Location</span><span data-lt-check="2">Ready now</span>
+            </div>
+          </div>
+          <div class="ltx-ring r1"></div><div class="ltx-ring r2"></div>
+        </div>
+      </header>
 
       <div class="answer-box panel">
         <p class="kicker">Quick answer</p>
@@ -44,61 +99,91 @@ const meta = {
         <p>Insurance live transfers are calls from people who asked about coverage and confirmed they want to talk now, warm-transferred to your licensed agent in real time. CallNexAI offers Final Expense, Medicare and ACA live transfer packages, and Mortgage Protection and IUL transfers by custom quote, routed to the number and hours you choose.</p>
       </div>
 
-      <div class="guide-cta">
-        <a class="btn" href="/packages">See live transfer packages <span aria-hidden="true">&rarr;</span></a>
-        <a class="btn btn-ghost" href="/#contact">Book an Appointment</a>
-      </div>
-
-      <div class="prose">
-        <h2>How a live transfer works</h2>
-        <ol>
-          <li><b>A consumer asks for help.</b> People respond to ads, landing pages and online funnels about a specific type of coverage.</li>
-          <li><b>Screening.</b> A representative confirms the request, location and willingness to speak with a licensed agent now. Final Expense screening also checks budget, an active bank account and decision-maker status.</li>
-          <li><b>Warm introduction.</b> The representative introduces the caller and transfers the call to your number: mobile, office line, CRM softphone, dialer or VoIP.</li>
-          <li><b>Your agent takes over.</b> Everything that needs a license, from needs analysis to application or enrollment, is handled by your agent.</li>
+      <section class="ltx-sec" aria-labelledby="lth">
+        <p class="kicker reveal">Step by step</p>
+        <h2 id="lth" class="ltx-h reveal">How a live transfer works</h2>
+        <ol class="ltx-steps">
+          {STEPS.map((s, i) => (
+            <li class="ltx-step reveal" style={`--d:${(i * 0.12).toFixed(2)}s`}>
+              <span class="ltx-step-n">{String(i + 1).padStart(2, '0')}</span>
+              <span class="ltx-step-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={s.icon} /></svg></span>
+              <h3>{s.t}</h3>
+              <p>{s.d}</p>
+            </li>
+          ))}
         </ol>
+      </section>
 
-        <h2>Live transfers by line of insurance</h2>
-        <div class="tbl"><table>
-          <thead><tr><th>Line</th><th>How it's offered</th><th>What the screener confirms</th></tr></thead>
-          <tbody>
-            <tr><td><a href="/final-expense">Final Expense</a></td><td>Starter, Professional and Elite packages</td><td>Interest, active bank account, affordability, decision-maker status</td></tr>
-            <tr><td><a href="/medicare">Medicare</a></td><td>Starter, Professional and Elite packages</td><td>The request, location or service-area match, willingness to talk; unlicensed staff never recommend or enroll</td></tr>
-            <tr><td><a href="/aca">ACA</a></td><td>Starter, Professional and Elite packages</td><td>The request, ZIP or county, coverage timing, availability now</td></tr>
-            <tr><td><a href="/mortgage-protection">Mortgage Protection</a></td><td>Custom quote by states and volume</td><td>Homeowner status, interest, willingness to speak now</td></tr>
-            <tr><td><a href="/iul">IUL</a></td><td>Custom quote by states and volume</td><td>A genuine inquiry and that the prospect wants to speak with a licensed agent now</td></tr>
-          </tbody>
-        </table></div>
-        <p>Current prices are on the <a href="/packages">packages page</a>.</p>
+      <section class="ltx-sec" aria-labelledby="ltl">
+        <p class="kicker reveal">Coverage lines</p>
+        <h2 id="ltl" class="ltx-h reveal">Live transfers by line of insurance</h2>
+        <div class="ltx-lines">
+          {LINES.map((l, i) => (
+            <a class="ltx-line reveal" href={l.href} style={`--d:${(i * 0.08).toFixed(2)}s`}>
+              <span class="ltx-line-top"><span class="ltx-tag">{l.tag}</span><span class={l.pkg ? 'ltx-badge' : 'ltx-badge q'}>{l.pkg ? 'Packages' : 'Custom quote'}</span></span>
+              <h3>{l.name}</h3>
+              <p class="ltx-mode">{l.mode}</p>
+              <p class="ltx-conf"><small>What the screener confirms</small>{l.confirms}</p>
+              <span class="ltx-more">{l.name} details <span aria-hidden="true">&rarr;</span></span>
+            </a>
+          ))}
+        </div>
+        <p class="ltx-small reveal">Current prices are on the <a href="/packages">packages page</a>.</p>
+      </section>
 
-        <h2>What you set before launch</h2>
-        <ul>
-          <li>Licensed states, target geography, age range and approved filters</li>
-          <li>Transfer number and routing (CRM or dialer details), operating hours, time zone and daily cap</li>
-          <li>Approved qualification script and required data fields</li>
-          <li>Billable buffer and disconnect rules, agreed in writing</li>
-        </ul>
-        <p>Final Expense live transfers typically run about 3 to 4 qualified transfers per hour with a 10 to 15 minute average wait, subject to campaign conditions, and you can view, listen to and download recordings and switch between Available and Paused in the CRM.</p>
+      <section class="ltx-sec ltx-split" aria-labelledby="lts">
+        <div class="ltx-setup panel reveal">
+          <p class="kicker">Your campaign, your rules</p>
+          <h2 id="lts" class="ltx-h">What you set before launch</h2>
+          <ul class="ltx-ticks">
+            {SETUP.map((s, i) => (<li style={`--d:${(0.15 + i * 0.12).toFixed(2)}s`}><i aria-hidden="true"></i>{s}</li>))}
+          </ul>
+        </div>
+        <div class="ltx-fe panel reveal" style="--d:.12s">
+          <p class="kicker">Final Expense, typical pace</p>
+          <div class="ltx-fe-stats">
+            <div><b>3&ndash;4</b><span>qualified transfers per hour</span></div>
+            <div><b>10&ndash;15<small> min</small></b><span>average wait</span></div>
+          </div>
+          <p>Final Expense live transfers typically run about 3 to 4 qualified transfers per hour with a 10 to 15 minute average wait, subject to campaign conditions, and you can view, listen to and download recordings and switch between Available and Paused in the CRM.</p>
+          <div class="ltx-toggle" aria-hidden="true"><span class="on">Available</span><span>Paused</span></div>
+        </div>
+      </section>
 
-        <h2>Live transfers or callback leads?</h2>
-        <p>Live transfers save dialing time but need agents ready to answer during your hours. Callback leads let you choose when to call. Many agencies use both. See <a href="/guides/final-expense-leads-vs-live-transfers">leads vs live transfers</a>, or buy <a href="/aged-leads">aged insurance leads</a> by budget.</p>
-      </div>
+      <section class="ltx-sec" aria-labelledby="ltv">
+        <p class="kicker reveal">Choose your mix</p>
+        <h2 id="ltv" class="ltx-h reveal">Live transfers or callback leads?</h2>
+        <div class="ltx-vs">
+          <div class="ltx-vs-card reveal"><h3>Live transfers</h3><p>Save dialing time but need agents ready to answer during your hours.</p></div>
+          <span class="ltx-vs-or reveal" aria-hidden="true">or</span>
+          <div class="ltx-vs-card reveal" style="--d:.1s"><h3>Callback leads</h3><p>Let you choose when to call.</p></div>
+        </div>
+        <p class="ltx-small reveal">Many agencies use both. See <a href="/guides/final-expense-leads-vs-live-transfers">leads vs live transfers</a>, or buy <a href="/aged-leads">aged insurance leads</a> by budget.</p>
+      </section>
 
-      <section class="prose" aria-labelledby="faqh"><h2 id="faqh">Frequently asked questions</h2></section>
-      <div class="faq">
-        {FAQ.map((f) => (<details><summary>{f.q}</summary><div class="ans">{f.a}</div></details>))}
-      </div>
+      <section class="ltx-sec" aria-labelledby="faqh">
+        <h2 id="faqh" class="ltx-h reveal">Frequently asked questions</h2>
+        <div class="faq">
+          {FAQ.map((f) => (<details class="reveal"><summary>{f.q}</summary><div class="ans">{f.a}</div></details>))}
+        </div>
+      </section>
 
-      <section class="prose" aria-labelledby="gh"><h2 id="gh">Guides</h2></section>
-      <div class="guide-list">
-        {guides.map((g) => (<a class="guide-card" href={`/guides/${g.slug}`}><h3>{g.title}</h3><p>{g.description}</p></a>))}
-      </div>
+      <section class="ltx-sec" aria-labelledby="gh">
+        <h2 id="gh" class="ltx-h reveal">Guides</h2>
+        <div class="guide-list">
+          {guides.map((g) => (<a class="guide-card reveal" href={`/guides/${g.slug}`}><h3>{g.title}</h3><p>{g.description}</p></a>))}
+        </div>
+      </section>
 
-      <div class="guide-cta">
-        <a class="btn" href="/packages">See live transfer packages <span aria-hidden="true">&rarr;</span></a>
-        <a class="btn btn-ghost" href="/#contact">Book an Appointment</a>
+      <div class="ltx-band panel reveal">
+        <div><h2>Ready for live calls?</h2><p>Pick a package or book a call to set your states, hours and routing.</p></div>
+        <div class="ltx-cta">
+          <a class="btn" href="/packages">See live transfer packages <span aria-hidden="true">&rarr;</span></a>
+          <a class="btn btn-ghost" href="/#contact">Book an Appointment</a>
+        </div>
       </div>
       <p class="guide-note">CallNexAI is a lead generation and customer connection provider, not an insurance carrier or agency. Your agency is responsible for its own compliance with carrier, state and federal rules.</p>
     </div>
   </section>
+  <script is:inline src="/assets/js/live.js?v=1" defer></script>
 </ContentPage>
