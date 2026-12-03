@@ -60,47 +60,47 @@
   </header>
 
   <main id="main">
-    <section class="section ag" id="aged" data-sec="Aged leads"><div class="wrap">
-      <header class="co-head">
-        <p class="kicker">Aged leads</p>
-        <h1 class="co-title">Aged insurance leads that <span class="grad">fit your budget</span></h1>
-        <p class="ag-lead">Pick a budget and a campaign. We show every available lead age with the exact number of leads and the total you will pay.</p>
-        <ol class="co-steps ag-steps" id="agSteps" aria-label="Progress">
-          <li><button type="button" data-go="agBudget"><i>1</i><span>Budget</span></button></li>
-          <li><button type="button" data-go="agService"><i>2</i><span>Service</span></button></li>
-          <li><button type="button" data-go="agPlans"><i>3</i><span>Plans</span></button></li>
-        </ol>
-      <div class="answer-box panel" id="answer" style="margin:22px 0 0"><p class="kicker">Quick answer</p><h2>What are aged insurance leads?</h2><p>Aged leads are older insurance inquiries, grouped here by age from 7-30 days to 90+ days, sold at a lower price per lead than fresh leads. Pick a budget and a line of insurance, and this page shows how many leads that budget buys at each lead age, with the distribution and states for each plan.</p><div class="answer-links"><a class="btn btn-ghost btn-sm" href="/guides/what-are-aged-insurance-leads">What are aged insurance leads?</a></div></div></header>
-
-      <section class="ag-step" id="agBudget" aria-labelledby="agB">
-        <h2 id="agB">What&rsquo;s Your Budget?</h2>
-        <p class="ag-sub">Choose your budget and discover aged insurance leads that fit your business.</p>
-        <div class="bud-grid" id="budGrid" role="radiogroup" aria-labelledby="agB"></div>
-        <p class="ag-fine">Your budget is a minimum target. Lead quantities are whole numbers, so the final total can be slightly higher. The exact total is always shown before checkout.</p>
-      </section>
-
-      <section class="ag-step" id="agService" aria-labelledby="agS" hidden>
-        <div class="ag-bar"><button type="button" class="lnk" data-go="agBudget">&larr; Change budget</button></div>
-        <h2 id="agS">Which Insurance Leads Are You Looking For?</h2>
-        <p class="ag-sub">Select the campaign you want to purchase.</p>
-        <div class="svc-grid" id="svcGrid" role="radiogroup" aria-labelledby="agS"></div>
-      </section>
-
-      <section class="ag-step" id="agPlans" aria-labelledby="agP" hidden>
-        <div class="ag-bar"><button type="button" class="lnk" data-go="agService">&larr; Change service</button><button type="button" class="lnk" data-go="agBudget">Change budget</button></div>
-        <h2 id="agP">Available plans</h2>
-        <p class="ag-sub" id="agPlanSub"></p>
-        <div class="dist" id="distBox" hidden role="radiogroup" aria-label="Distribution type"></div>
-        <div class="plan-grid" id="planGrid"></div>
-        <aside class="ag-note" aria-label="Important information">
-          <h3>Good to know</h3>
-          <ul>
-            <li><b>Lead age</b> is the time since the lead was generated. Older leads cost less per lead.</li>
-            <li><b>Shared</b> leads may also be sold to other agents. Exclusive leads are only shown when they are in stock at their own price.</li>
-            <li>You are responsible for contacting leads in line with TCPA, Do-Not-Call and state insurance rules. Results are not guaranteed.</li>
+    <section class="section agx" id="aged" data-sec="Aged leads"><div class="wrap">
+      <header class="agx-hero">
+        <div class="agx-hero-l">
+          <p class="kicker reveal">Aged leads</p>
+          <h1 class="agx-title">Aged insurance leads that <span class="grad">fit your budget</span></h1>
+          <p class="agx-lead">Pick a budget and a campaign. Every lead age updates instantly with the exact number of leads and the total you pay.</p>
+          <ul class="agx-facts reveal" style="--d:.15s" id="agFacts" aria-label="At a glance">
+            <li><b>7&ndash;90+</b><span>days old</span></li>
+            <li><b id="agFrom">&nbsp;</b><span>min / lead</span></li>
+            <li><b id="agCamps">&nbsp;</b><span>campaigns</span></li>
           </ul>
-        </aside>
+        </div>
+        <div class="answer-box panel" id="answer"><p class="kicker">Quick answer</p><h2>What are aged insurance leads?</h2><p>Aged leads are older insurance inquiries, grouped here by age from 7-30 days to 90+ days, sold at a lower price per lead than fresh leads. Pick a budget and a line of insurance, and this page shows how many leads that budget buys at each lead age, with the distribution and states for each plan.</p><div class="answer-links"><a class="btn btn-ghost btn-sm" href="/guides/what-are-aged-insurance-leads">What are aged insurance leads?</a></div></div>
+      </header>
+
+      <div class="agx-builder panel reveal" id="agBuilder">
+        <div class="agx-row">
+          <h2 class="agx-h" id="agB"><i>1</i> Budget</h2>
+          <div class="agx-budgets" id="budGrid" role="radiogroup" aria-labelledby="agB"></div>
+        </div>
+        <div class="agx-row">
+          <h2 class="agx-h" id="agS"><i>2</i> Campaign</h2>
+          <div class="agx-svcs" id="svcGrid" role="radiogroup" aria-labelledby="agS"></div>
+        </div>
+        <div class="agx-row" id="distRow" hidden>
+          <h2 class="agx-h" id="agD"><i>3</i> Distribution</h2>
+          <div class="agx-dist" id="distBox" role="radiogroup" aria-labelledby="agD"></div>
+        </div>
+      </div>
+
+      <section class="agx-plans" id="agPlans" aria-labelledby="agP">
+        <div class="agx-plans-h"><h2 id="agP">Available plans</h2><p class="agx-sub" id="agPlanSub" aria-live="polite"></p></div>
+        <div class="agx-grid" id="planGrid"></div>
+        <p class="agx-fine">Your budget is a minimum target. Leads come in whole numbers, so a total can be slightly higher. The exact total is always shown before checkout.</p>
       </section>
+
+      <aside class="agx-note reveal" aria-label="Important information">
+        <div><h3>Lead age</h3><p>Time since the lead was generated. Older leads cost less per lead.</p></div>
+        <div><h3>Shared or exclusive</h3><p>Shared leads may also be sold to other agents. Exclusive leads appear only when they are in stock, at their own price.</p></div>
+        <div><h3>Compliance</h3><p>You contact leads in line with TCPA, Do-Not-Call and state insurance rules. Results are not guaranteed.</p></div>
+      </aside>
     </div></section>
 
   </main>
