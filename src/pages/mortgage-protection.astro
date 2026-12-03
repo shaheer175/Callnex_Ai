@@ -1,6 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import meta from '../fragments/mortgage-protection.json';
-import body from '../fragments/mortgage-protection.html?raw';
+import raw from '../fragments/mortgage-protection.html?raw';
+import { withRelated } from '../lib/related.js';
+
+const body = withRelated(raw, 'mortgage-protection', '/mortgage-protection');
 ---
 <Layout meta={meta} body={body} />

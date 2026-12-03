@@ -1,6 +1,17 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import meta from '../fragments/aged-leads.json';
-import body from '../fragments/aged-leads.html?raw';
+import base from '../fragments/aged-leads.json';
+import raw from '../fragments/aged-leads.html?raw';
+import { relatedHtml } from '../lib/related.js';
+import { AGED_FAQ, agedInfoHtml } from '../content/aged-info.js';
+
+const body = raw.replace('</main>', `${agedInfoHtml()}${relatedHtml('aged-leads', '/aged-leads')}</main>`);
+const meta = {
+  ...base,
+  jsonld: [
+    ...(base.jsonld || []),
+    { '@type': 'FAQPage', '@id': 'https://callnexai.com/aged-leads#faq', mainEntity: AGED_FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  ],
+};
 ---
 <Layout meta={meta} body={body} />

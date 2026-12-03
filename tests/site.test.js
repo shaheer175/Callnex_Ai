@@ -18,7 +18,7 @@ const graphNodes = (html) => ld(html).flatMap((b) => b['@graph'] || [b]);
 describe('built site', () => {
   it('has all pages', () => {
     const r = pages.map(route).sort();
-    for (const p of ['/', '/medicare', '/final-expense', '/aca', '/mortgage-protection', '/iul', '/packages', '/aged-leads', '/checkout', '/guides', '/about', '/faq', '/glossary', '/tools/lead-cost-calculator', ...GUIDES.map((g) => `/guides/${g.slug}`)]) {
+    for (const p of ['/', '/medicare', '/final-expense', '/aca', '/mortgage-protection', '/iul', '/packages', '/aged-leads', '/checkout', '/guides', '/about', '/faq', '/glossary', '/tools/lead-cost-calculator', '/live-transfers', ...GUIDES.map((g) => `/guides/${g.slug}`)]) {
       expect(r).toContain(p);
     }
   });
@@ -100,7 +100,7 @@ describe('built site', () => {
   });
 
   it('vertical and product pages carry a Service node (no prices) linked to the Organization', () => {
-    for (const r of ['medicare', 'final-expense', 'aca', 'mortgage-protection', 'iul', 'aged-leads', 'packages']) {
+    for (const r of ['medicare', 'final-expense', 'aca', 'mortgage-protection', 'iul', 'aged-leads', 'packages', 'live-transfers']) {
       const svc = graphNodes(read(join(DIST, `${r}.html`))).find((n) => n['@type'] === 'Service');
       expect(svc, r).toMatchObject({ provider: { '@id': 'https://callnexai.com/#organization' }, url: `https://callnexai.com/${r}` });
       expect(svc.offers, r).toBeUndefined();
@@ -147,6 +147,17 @@ describe('built site', () => {
     for (const g of GUIDES) expect(sm).toContain(`<loc>https://callnexai.com/guides/${g.slug}</loc><lastmod>${g.reviewed}`);
     expect(sm).not.toMatch(/<lastmod>\d{4}-\d\d-\d\dT(?!00:00:00\.000Z)/);
     expect(today).toBeTruthy();
+  });
+
+  it('product pages have a keyword H1 and link to their supporting guides', () => {
+    const kw = { medicare: /medicare leads/i, 'final-expense': /final expense leads/i, aca: /aca health insurance leads/i, 'mortgage-protection': /mortgage protection leads/i, iul: /iul leads/i, 'aged-leads': /aged insurance leads/i, 'live-transfers': /insurance live transfers/i };
+    for (const [r, re] of Object.entries(kw)) {
+      const html = read(join(DIST, `${r}.html`));
+      const h1 = decode(html.match(/<h1[^>]*>(.*?)<\/h1>/s)[0].replace(/aria-label="[^"]*"/, '')) || '';
+      const label = (html.match(/<h1[^>]*aria-label="([^"]*)"/) || [])[1] || '';
+      expect(`${h1} ${label}`, r).toMatch(re);
+      expect((html.match(/href="\/guides\/[a-z0-9-]+"/g) || []).length, r).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it('checkout is noindex and excluded from the sitemap', () => {
