@@ -66,3 +66,8 @@ node scripts/check-pages.mjs  # browser checks against the running preview (need
 - **Glossary / FAQ hub:** `src/content/glossary.js`, `src/content/faq.js` (keep FAQ facts in line with `/packages`).
 - **Vertical Service schema:** the `service` object in `src/fragments/<page>.json` (no prices).
 - **Social links:** `public/assets/js/social.js` and `SAME_AS` in `src/lib/seo.js` (LinkedIn / WhatsApp still to add).
+
+## After each production deploy (SEO)
+
+- `node scripts/indexnow.mjs` tells Bing (and ChatGPT search / Copilot, which use Bing) that pages changed. Google uses Search Console instead.
+- `*.callnex-ai.pages.dev` sends `X-Robots-Tag: noindex` (see `public/_headers`), so only callnexai.com is indexed.
