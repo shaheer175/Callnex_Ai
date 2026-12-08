@@ -4,7 +4,7 @@
   "ogTitle": "Packages & Pricing | Leads, Live Transfers & Pre-Closed Apps | CallNexAI",
   "ogDescription": "Product-specific packages and pricing for Final Expense, Medicare, ACA, Mortgage Protection and IUL leads, live transfers and pre-closed applications. Choose a package and book an appointment.",
   "path": "/packages",
-  "ogImage": "/assets/img/og.png",
+  "ogImage": "/assets/img/og.jpg",
   "noindex": false,
   "bodyAttrs": {
     "data-scene": "bot",

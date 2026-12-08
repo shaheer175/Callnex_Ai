@@ -20,7 +20,7 @@ const rest = GUIDES.filter((x) => x.slug !== g.slug);
 const others = [...rest.filter((x) => x.topic === g.topic), ...rest.filter((x) => x.topic !== g.topic)].slice(0, 6);
 
 const OG = { Medicare: '/assets/img/og-medicare.jpg', 'Final expense': '/assets/img/og-final-expense.jpg', ACA: '/assets/img/og-aca.jpg', 'Mortgage protection': '/assets/img/og-mortgage-protection.jpg', IUL: '/assets/img/og-iul.jpg' };
-const ogImage = OG[g.topic] || '/assets/img/og.png';
+const ogImage = OG[g.topic] || '/assets/img/og.jpg';
 
 const meta = {
   title: `${g.title} | CallNexAI`,

@@ -160,6 +160,17 @@ describe('built site', () => {
     }
   });
 
+  it('Open Graph: every indexable page has title, description, url, a 1200x630 image under 300 KB, and alt text', () => {
+    for (const f of pages) {
+      const html = read(f); if (html.includes('content="noindex')) continue;
+      const og = (p) => (html.match(new RegExp(`<meta property="og:${p}" content="([^"]*)"`)) || [])[1];
+      for (const p of ['title', 'description', 'url', 'image', 'image:alt']) expect(og(p), `${route(f)} og:${p}`).toBeTruthy();
+      expect(og('image:width')).toBe('1200'); expect(og('image:height')).toBe('630');
+      const img = join(DIST, og('image').replace('https://callnexai.com/', ''));
+      expect(statSync(img).size, `${route(f)} ${og('image')}`).toBeLessThan(300 * 1024);
+    }
+  });
+
   it('checkout is noindex and excluded from the sitemap', () => {
     expect(read(join(DIST, 'checkout.html'))).toContain('<meta name="robots" content="noindex, follow">');
     const sm = read(join(DIST, 'sitemap-0.xml'));
