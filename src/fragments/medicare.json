@@ -64,6 +64,14 @@
             "@type": "Answer",
             "text": "Book an appointment using the form below. Tell us your states, call capacity and goals, and we will outline the right package."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Do you provide Medicare Advantage and Medicare Supplement leads?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Campaigns are built around people who asked to talk about their Medicare options, including Medicare Advantage, Medigap (Medicare Supplement) and Part D, and people turning 65. Your licensed agent handles all plan discussion and enrollment."
+          }
         }
       ]
     },

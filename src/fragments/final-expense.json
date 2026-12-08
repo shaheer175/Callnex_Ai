@@ -64,6 +64,14 @@
             "@type": "Answer",
             "text": "Use the form below. Tell us your states, carriers and capacity, and we will recommend the right package."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Are final expense leads the same as burial insurance leads?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, in most cases. Final expense, burial insurance and funeral insurance leads all describe people asking about small whole life policies for end-of-life costs. CallNexAI provides them as callback leads, live transfers or pre-closed applications."
+          }
         }
       ]
     },

@@ -64,6 +64,14 @@
             "@type": "Answer",
             "text": "Use the form below to tell us about your licenses, carriers and goals, and we will recommend a package."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between IUL leads and other life insurance leads?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "IUL leads come from people asking specifically about indexed universal life, which combines permanent coverage with cash value. Your licensed agent handles needs analysis, illustrations and suitability."
+          }
         }
       ]
     },

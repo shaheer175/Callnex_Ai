@@ -64,6 +64,14 @@
             "@type": "Answer",
             "text": "Submit the form below with your states and carriers and we will recommend a package."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Are mortgage protection leads a type of life insurance lead?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Most mortgage protection is term or permanent life insurance, sometimes with living-benefit riders, sold to homeowners. CallNexAI provides mortgage protection leads, and live transfers by custom quote."
+          }
         }
       ]
     },
