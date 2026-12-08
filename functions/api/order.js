@@ -6,7 +6,7 @@
  *  - An order becomes PAID only through /api/stripe-webhook or an admin change.
  */
 import { json, readBody, sameOrigin, rateLimit, clean, buildOrder, agedCfg, catalogCfg, loadOffers, listOrders, newOrderId, saveOrder, logEvent, logError,
-  orderEmailText, notifyTeam, sendMail, createStripeSession, fmtMoney, fromEmail } from '../_lib/core.js';
+  orderEmailText, notifyTeam, sendMail, createStripeSession, fmtMoney, fromEmail, loadPayMethods, payReady, invoiceEmail, PAY_LABEL } from '../_lib/core.js';
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ ok: false, error: 'Forbidden.' }, 403);
@@ -26,7 +26,9 @@ export async function onRequestPost({ request, env }) {
   const built = buildOrder(input, await agedCfg(env), await catalogCfg(env), offers, { firstOrder });
   if (built.status) return json(built.body, built.status);
 
-  const method = input.method === 'card' ? 'card' : 'invoice';
+  const method = ['zelle', 'ach'].includes(input.method) ? input.method : 'card';
+  const pm = method === 'card' ? null : await loadPayMethods(env);
+  if (pm && !payReady(pm, method)) return json({ ok: false, error: `${PAY_LABEL[method]} is not available right now. Please choose another payment method.` }, 400);
   const order = newOrderId();
   const discounts = built.discounts || 0;
   const record = {
@@ -44,9 +46,11 @@ export async function onRequestPost({ request, env }) {
     else await logError(env, `Stripe: ${s.why}`);
   } else if (method === 'card') {
     record.payment_mode = 'card-link';
+  } else {
+    record.payment_mode = 'invoice';
   }
   const mode = record.payment_mode;
-  const payLabel = method === 'card' ? 'Credit / debit card' : 'Invoice / pay later (team sends payment link)';
+  const payLabel = method === 'card' ? PAY_LABEL.card : `${PAY_LABEL[method]} (invoice with our ${PAY_LABEL[method]} details emailed to the customer)`;
 
   const saved = await saveOrder(env, record).catch(() => false);
   await logEvent(env, 'order', { order, name: record.customer.name, email: record.customer.email, total: record.total }).catch(() => {});
@@ -55,6 +59,13 @@ export async function onRequestPost({ request, env }) {
   if (sent.why) await logError(env, `order ${order}: ${sent.why}`);
   if (!sent.ok && !saved) return json({ ok: false, error: `We could not record your order. Please email ${fromEmail(env)}.` }, 500);
 
+  if (pm) {
+    const inv = invoiceEmail(env, record, pm);
+    const r = await sendMail(env, [record.customer.email], inv.subject, `Hi ${record.customer.name},\n\nThank you for your order with CallNexAI. Here is your invoice.\n\n${inv.text}`, fromEmail(env), inv.html);
+    if (r.why) await logError(env, `invoice ${order}: ${r.why}`);
+    if (r.ok && saved) { record.invoiced_at = new Date().toISOString(); await saveOrder(env, record).catch(() => {}); }
+    return json({ ok: true, order, mode: method, total: record.total, redirect: '', emailed: sent.ok, invoiced: r.ok });
+  }
   const conf = `Hi ${record.customer.name},\n\nThank you for your order with CallNexAI.\n\n${orderEmailText(record, payLabel, mode, true)}`
     + (mode === 'stripe'
       ? '\nPlease complete your payment on the secure Stripe page. If you closed it, reply to this email and we will resend the link.\n'

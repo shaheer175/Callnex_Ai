@@ -22,7 +22,7 @@
       state.customer = Object.assign(state.customer, saved.customer || {});
       if (!Array.isArray(state.customer.states)) state.customer.states = [];
       state.cfg = saved.cfg && typeof saved.cfg === 'object' ? saved.cfg : {};
-      state.method = saved.method === 'invoice' ? 'invoice' : 'card';
+      state.method = ['zelle', 'ach'].indexOf(saved.method) > -1 ? saved.method : 'card';
       state.step = saved.step >= 1 && saved.step <= 4 ? saved.step : 1;
     }
   } catch (e) { /* ignore */ }
@@ -346,7 +346,14 @@
     methodLbl();
     var head = $('.co-head'); if (head && n !== 1 || window.scrollY > 260) window.scrollTo({ top: (head ? head.getBoundingClientRect().top + window.scrollY - 90 : 0), behavior: reduce ? 'auto' : 'smooth' });
   }
-  function methodLbl() { $('.submit-label', $('#coSubmit')).textContent = state.method === 'card' ? 'Place order & pay by card' : 'Place order'; }
+  function methodLbl() { $('.submit-label', $('#coSubmit')).textContent = state.method === 'card' ? 'Place order & pay by card' : state.method === 'zelle' ? 'Place order & get Zelle invoice' : 'Place order & get ACH invoice'; }
+  function payMethods(pay) {
+    pay = pay || {};
+    $$('[data-pm]', form).forEach(function (l) { l.hidden = !pay[l.getAttribute('data-pm')]; });
+    if (state.method !== 'card' && !pay[state.method]) { state.method = 'card'; persist(); }
+    $$('input[name=method]', form).forEach(function (r) { r.checked = r.value === state.method; });
+    methodLbl();
+  }
   $$('#coSteps button').forEach(function (b) { b.addEventListener('click', function () { go(Number(b.getAttribute('data-go'))); }); });
   $('#coNext').addEventListener('click', function () { go(state.step + 1); });
   $('#coBack').addEventListener('click', function () { go(state.step - 1, true); });
@@ -400,8 +407,9 @@
     });
     if (o.lines && o.lines.length) { var t = el('div', 'dl tot'); t.appendChild(el('span', null, 'Total (USD)')); t.appendChild(el('b', null, C.money(o.total || 0))); box.appendChild(t); } else box.hidden = true;
     var next = paid ? ['Stripe confirms your payment and emails you a receipt.', 'Our team confirms your details and delivery settings.', 'Your campaign goes live after onboarding.']
-      : o.method === 'card' ? ['Our team confirms your details by email or phone.', 'We send you a secure card payment link.', 'Your campaign goes live after payment and onboarding.']
-      : ['Our team confirms your details by email or phone.', 'We email your invoice with a secure payment link.', 'Your campaign goes live after payment and onboarding.'];
+      : o.method === 'zelle' ? ['Check your inbox: your invoice with our Zelle details is on its way.', 'Send the amount with Zelle and put ' + (o.order || 'your order number') + ' in the memo.', 'We confirm the payment, then your campaign goes live after onboarding.']
+      : o.method === 'ach' ? ['Check your inbox: your invoice with our bank (ACH) details is on its way.', 'Send the ACH payment and put ' + (o.order || 'your order number') + ' in the reference.', 'We confirm the payment, then your campaign goes live after onboarding.']
+      : ['Our team confirms your details by email or phone.', 'We send you a secure card payment link.', 'Your campaign goes live after payment and onboarding.'];
     var ol = $('#doneNext'); ol.textContent = ''; next.forEach(function (t2, i) { var li = el('li'); li.appendChild(el('i', null, String(i + 1))); li.appendChild(el('span', null, t2)); ol.appendChild(li); });
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   }
@@ -426,12 +434,13 @@
   var q = new URLSearchParams(location.search);
   Promise.all([C.ready, fetch('/api/packages', { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); })]).then(function (res) {
     DEF = { forms: res[1].forms, map: res[1].map, states: res[1].states };
+    payMethods(res[1].pay);
     if (q.get('paid')) {
       var last = null; try { last = JSON.parse(sessionStorage.getItem('cnx_last') || 'null'); } catch (e) { /* ignore */ }
       if (!(last && last.order === q.get('o'))) last = { order: q.get('o') || '', lines: [], total: 0 };
       last.mode = 'stripe-paid'; C.clear(); state.cfg = {}; wipe(); showDone(last); return;
     }
-    if (q.get('cancelled')) say('Payment was cancelled. Your cart and details are still saved. You can try again or choose Invoice / pay later.', true);
+    if (q.get('cancelled')) say('Payment was cancelled. Your cart and details are still saved. You can try again, or choose another payment method.', true);
     C.onChange(render);
     var cf = $('#coCoupon'), ci = $('#coCouponIn'), cs2 = $('#coCouponState');
     if (cf) {
