@@ -6,18 +6,18 @@ import { GUIDES } from '../content/guides.js';
 import { GLOSSARY_REVIEWED } from '../content/glossary.js';
 import { FAQ_REVIEWED } from '../content/faq.js';
 
-export const SITE_UPDATED = '2026-12-02';
+export const SITE_UPDATED = '2026-12-08';
 
 const PAGES = {
   '/glossary': GLOSSARY_REVIEWED,
   '/faq': FAQ_REVIEWED,
-  '/live-transfers': '2026-12-03',
-  '/aged-leads': '2026-12-03',
-  '/medicare': '2026-12-03',
-  '/final-expense': '2026-12-03',
-  '/aca': '2026-12-03',
-  '/mortgage-protection': '2026-12-03',
-  '/iul': '2026-12-03',
+  '/live-transfers': '2026-12-08',
+  '/aged-leads': '2026-12-08',
+  '/medicare': '2026-12-08',
+  '/final-expense': '2026-12-08',
+  '/aca': '2026-12-08',
+  '/mortgage-protection': '2026-12-08',
+  '/iul': '2026-12-08',
   ...Object.fromEntries(GUIDES.map((g) => [`/guides/${g.slug}`, g.reviewed])),
 };
 

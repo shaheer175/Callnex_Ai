@@ -21,6 +21,8 @@ export function GET() {
     `- Email: ${ORG.email}`,
     '- Area served: United States',
     '- Customers: licensed insurance agents and agencies',
+    '- Also known as: CallNex AI, Callnex',
+    '- Search terms it serves: insurance leads for agents, final expense (burial insurance) leads, Medicare Advantage and Medicare Supplement leads, ACA (Obamacare) health insurance leads, mortgage protection leads, IUL and life insurance leads, insurance live transfers (warm transfers), aged insurance leads',
     `- Social: ${SAME_AS.join(' , ')}`,
     '',
     '## Lines of business',

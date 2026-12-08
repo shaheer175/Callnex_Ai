@@ -64,6 +64,14 @@
             "@type": "Answer",
             "text": "Fill in the form below with your states, certifications and capacity. We will propose the right package."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Are ACA leads the same as health insurance or Obamacare leads?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. ACA leads, Obamacare leads and marketplace health insurance leads all describe people asking about individual or family health coverage through the Affordable Care Act marketplace."
+          }
         }
       ]
     },
