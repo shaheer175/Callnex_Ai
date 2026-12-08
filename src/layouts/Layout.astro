@@ -8,7 +8,7 @@ import { ORG, SITE, orgJsonLd, websiteJsonLd, webPageJsonLd, serviceJsonLd } fro
 const { meta, body = '' } = Astro.props;
 const path = meta.path || '/';
 const url = SITE + (path === '/' ? '/' : path);
-const ogImage = SITE + (meta.ogImage || '/assets/img/og.png');
+const ogImage = SITE + (meta.ogImage || '/assets/img/og.jpg');
 const bodyAttrs = meta.bodyAttrs || {};
 const scripts = meta.scripts || [];
 
@@ -39,10 +39,16 @@ const v = 'v16';
   <meta property="og:description" content={meta.ogDescription || meta.description}>
   <meta property="og:url" content={url}>
   <meta property="og:image" content={ogImage}>
+  <meta property="og:image:secure_url" content={ogImage}>
+  <meta property="og:image:type" content={ogImage.endsWith('.png') ? 'image/png' : 'image/jpeg'}>
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content={meta.ogTitle || meta.title}>
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content={meta.ogTitle || meta.title}>
   <meta name="twitter:description" content={meta.ogDescription || meta.description}>
   <meta name="twitter:image" content={ogImage}>
+  <meta name="twitter:image:alt" content={meta.ogTitle || meta.title}>
   <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
   <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM summary">
   <link rel="sitemap" type="application/xml" href="/sitemap-index.xml">

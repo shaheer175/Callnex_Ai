@@ -4,7 +4,7 @@
   "ogTitle": "Checkout | CallNexAI",
   "ogDescription": "Review your CallNexAI order and check out securely.",
   "path": "/checkout",
-  "ogImage": "/assets/img/og.png",
+  "ogImage": "/assets/img/og.jpg",
   "noindex": true,
   "bodyAttrs": {
     "data-scene": "bot",
