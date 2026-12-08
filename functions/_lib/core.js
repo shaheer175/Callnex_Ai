@@ -130,13 +130,14 @@ export function siteUrl(env) {
  * To switch provider (Brevo, Postmark, MailChannels) replace only this function.
  * Returns {ok, why}.
  */
-export async function sendMail(env, to, subject, text, replyTo = '') {
+export async function sendMail(env, to, subject, text, replyTo = '', html = '') {
   // lower-case: Resend compares addresses exactly ("Shaheer..." was rejected as not the account owner's)
   to = [...new Set((Array.isArray(to) ? to : [to]).filter(validEmail).map((e) => String(e).trim().toLowerCase()))];
   if (!to.length) return { ok: false, why: 'No valid recipient' };
   if (!env.RESEND_API_KEY) return { ok: false, why: 'RESEND_API_KEY is not set' };
   const body = { from: `CallNexAI Website <${fromEmail(env)}>`, to, subject, text };
   if (validEmail(replyTo)) body.reply_to = replyTo;
+  if (html) body.html = html;
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -751,4 +752,136 @@ export function offerFromForm(f, now = new Date()) {
     first_order: !!f.first_order, min_subtotal: Math.max(0, Math.round(min * 100) / 100), show_bar: !!f.show_bar,
     enabled: !!f.enabled, created: now.toISOString(),
   } };
+}
+
+/* ------------------------------------------------------------------ manual payment methods (Zelle, ACH) */
+/*
+ * KV key "paymethods" = { zelle: { enabled, recipient, handle, note }, ach: { enabled, account_name, bank, routing, account, account_type, bank_address, note } }
+ * Set in the CRM (Payments tab). The website only learns which methods are on, never the details.
+ * The details go out only inside the invoice email for an order that chose that method.
+ */
+export const PAY_LABEL = { card: 'Credit / debit card', zelle: 'Zelle', ach: 'ACH bank transfer', invoice: 'Invoice / pay later' };
+export const PAY_FIELDS = {
+  zelle: [
+    { k: 'recipient', label: 'Recipient name (as shown in Zelle)', max: 80, req: true },
+    { k: 'handle', label: 'Zelle email or US phone number', max: 120, req: true },
+    { k: 'note', label: 'Extra note for the customer (optional)', max: 300 },
+  ],
+  ach: [
+    { k: 'account_name', label: 'Account holder name', max: 80, req: true },
+    { k: 'bank', label: 'Bank name', max: 80, req: true },
+    { k: 'routing', label: 'Routing number (ABA, 9 digits)', max: 9, req: true },
+    { k: 'account', label: 'Account number', max: 17, req: true },
+    { k: 'account_type', label: 'Account type', max: 20, req: true },
+    { k: 'bank_address', label: 'Bank address (optional)', max: 160 },
+    { k: 'note', label: 'Extra note for the customer (optional)', max: 300 },
+  ],
+};
+const PAY_EMPTY = () => ({
+  zelle: { enabled: false, recipient: '', handle: '', note: '' },
+  ach: { enabled: false, account_name: '', bank: '', routing: '', account: '', account_type: 'Checking', bank_address: '', note: '' },
+});
+
+export async function loadPayMethods(env) {
+  const out = PAY_EMPTY();
+  if (!env?.STORE) return out;
+  try {
+    const saved = JSON.parse((await env.STORE.get('paymethods')) || 'null') || {};
+    for (const m of Object.keys(out)) if (saved[m] && typeof saved[m] === 'object') Object.assign(out[m], saved[m]);
+  } catch { /* defaults */ }
+  return out;
+}
+export async function savePayMethods(env, pm) {
+  if (!env?.STORE) return false;
+  await env.STORE.put('paymethods', JSON.stringify(pm));
+  return true;
+}
+/** A method is offered at checkout only when it is on and every required detail is filled. */
+export function payReady(pm, m) {
+  const c = pm?.[m];
+  return !!(c && c.enabled && PAY_FIELDS[m].every((f) => !f.req || String(c[f.k] || '').trim()));
+}
+export function payPublic(pm) {
+  return { card: true, zelle: payReady(pm, 'zelle'), ach: payReady(pm, 'ach') };
+}
+
+/** ABA routing number checksum (3-7-1 weights). */
+export function validRouting(r) {
+  const d = String(r);
+  if (!/^\d{9}$/.test(d)) return false;
+  const n = d.split('').map(Number);
+  return (3 * (n[0] + n[3] + n[6]) + 7 * (n[1] + n[4] + n[7]) + (n[2] + n[5] + n[8])) % 10 === 0;
+}
+
+export function payMethodsFromForm(f) {
+  const pm = PAY_EMPTY(), errors = [];
+  for (const m of Object.keys(pm)) {
+    for (const fd of PAY_FIELDS[m]) pm[m][fd.k] = (fd.k === 'note' || fd.k === 'bank_address' ? cleanMultiline : clean)(f[`${m}_${fd.k}`], fd.max).trim();
+    pm[m].enabled = !!f[`${m}_enabled`];
+  }
+  const z = pm.zelle, a = pm.ach;
+  if (z.handle && !validEmail(z.handle) && String(z.handle).replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) errors.push('Zelle: enter an email address or a 10-digit US phone number.');
+  a.routing = a.routing.replace(/\D/g, '');
+  a.account = a.account.replace(/[\s-]/g, '');
+  if (a.routing && !validRouting(a.routing)) errors.push('ACH: the routing number must be a valid 9-digit ABA number.');
+  if (a.account && !/^\d{4,17}$/.test(a.account)) errors.push('ACH: the account number must be 4 to 17 digits.');
+  if (!['Checking', 'Savings'].includes(a.account_type)) a.account_type = 'Checking';
+  for (const m of ['zelle', 'ach']) {
+    if (pm[m].enabled && !payReady(pm, m)) errors.push(`${PAY_LABEL[m]}: fill every required field before turning it on.`);
+  }
+  return { pm, errors };
+}
+
+/** Plain-text "how to pay" block for an invoice. */
+export function payInstructionsText(pm, m, o) {
+  const c = pm[m], amt = `$${fmtMoney(o.total)} USD`;
+  const rows = m === 'zelle'
+    ? [['Send with', 'Zelle'], ['Recipient', c.recipient], ['Zelle email / phone', c.handle], ['Amount', amt], ['Memo', o.order]]
+    : [['Pay by', 'ACH bank transfer'], ['Account name', c.account_name], ['Bank', c.bank], ['Routing number', c.routing], ['Account number', c.account], ['Account type', c.account_type],
+      ...(c.bank_address ? [['Bank address', c.bank_address]] : []), ['Amount', amt], ['Reference', o.order]];
+  return rows;
+}
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+/** Invoice email for a Zelle or ACH order: { subject, text, html }. */
+export function invoiceEmail(env, o, pm) {
+  const m = o.payment_method, cu = o.customer || {}, note = pm[m]?.note || '';
+  const pay = payInstructionsText(pm, m, o);
+  const date = String(o.created || new Date().toISOString()).slice(0, 10);
+  const subject = `Invoice ${o.order} from CallNexAI - $${fmtMoney(o.total)} due (${PAY_LABEL[m]})`;
+  let text = `INVOICE ${o.order}\nDate: ${date}\n\nBill to: ${cu.name}${cu.agency ? `, ${cu.agency}` : ''}\n${cu.email}\n\n`;
+  for (const l of o.items || []) text += `${l.product} - ${l.tier_name} (${l.packs} x ${l.pack_qty} ${l.unit_label})  $${fmtMoney(l.subtotal)}\n`;
+  text += `\nSubtotal: $${fmtMoney(o.subtotal)}\n${o.discounts ? `Discounts: -$${fmtMoney(o.discounts)}\n` : ''}AMOUNT DUE: $${fmtMoney(o.total)} USD\n\n`;
+  text += `HOW TO PAY (${PAY_LABEL[m]})\n${pay.map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n`;
+  if (note) text += `\n${note}\n`;
+  text += `\nPlease put ${o.order} in the ${m === 'zelle' ? 'memo' : 'reference'} so we can match your payment. Your order stays pending until we confirm the payment, then our team starts onboarding.\n\nQuestions? Reply to this email or write to ${fromEmail(env)}.\n\nCallNexAI\nCallNexAI is a lead generation and customer connection provider, not an insurance carrier or agency.\n`;
+
+  const td = 'padding:8px 0;border-bottom:1px solid #e6efe9;font-size:14px;color:#13261d';
+  const items = (o.items || []).map((l) => `<tr><td style="${td}">${esc(l.product)} - ${esc(l.tier_name)}<br><span style="color:#5d7a6c;font-size:12px">${Number(l.packs)} x ${Number(l.pack_qty)} ${esc(l.unit_label)}${l.offer ? ` · ${esc(l.offer.label)}` : ''}</span></td><td style="${td};text-align:right;white-space:nowrap">$${fmtMoney(l.subtotal)}</td></tr>`).join('');
+  const payRows = pay.map(([k, v]) => `<tr><td style="padding:6px 0;color:#5d7a6c;font-size:13px;width:44%">${esc(k)}</td><td style="padding:6px 0;font-size:14px;font-weight:700;color:#0b1f16">${esc(v)}</td></tr>`).join('');
+  const html = `<!doctype html><html><body style="margin:0;background:#f3f7f5;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f7f5;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #dfe9e4">
+<tr><td style="background:#06150f;padding:22px 26px"><span style="font-size:20px;font-weight:800;letter-spacing:2px;color:#ffffff">CALLNEX<span style="color:#38d39f">AI</span></span><span style="float:right;color:#9fc9b7;font-size:13px;line-height:28px">INVOICE</span></td></tr>
+<tr><td style="padding:24px 26px 6px">
+  <table role="presentation" width="100%"><tr>
+    <td style="font-size:13px;color:#5d7a6c;vertical-align:top">Bill to<br><b style="color:#0b1f16;font-size:14px">${esc(cu.name)}</b>${cu.agency ? `<br>${esc(cu.agency)}` : ''}<br>${esc(cu.email)}</td>
+    <td style="font-size:13px;color:#5d7a6c;text-align:right;vertical-align:top">Invoice no.<br><b style="color:#0b1f16;font-size:14px">${esc(o.order)}</b><br>Date ${esc(date)}</td>
+  </tr></table>
+</td></tr>
+<tr><td style="padding:10px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items}
+  <tr><td style="padding:8px 0;font-size:13px;color:#5d7a6c">Subtotal</td><td style="padding:8px 0;text-align:right;font-size:13px">$${fmtMoney(o.subtotal)}</td></tr>
+  ${o.discounts ? `<tr><td style="padding:2px 0;font-size:13px;color:#5d7a6c">Discounts</td><td style="padding:2px 0;text-align:right;font-size:13px;color:#0f9a6b">-$${fmtMoney(o.discounts)}</td></tr>` : ''}
+  <tr><td style="padding:12px 0 4px;font-size:16px;font-weight:800;color:#0b1f16">Amount due</td><td style="padding:12px 0 4px;text-align:right;font-size:22px;font-weight:800;color:#0b1f16">$${fmtMoney(o.total)} USD</td></tr>
+</table></td></tr>
+<tr><td style="padding:8px 26px 4px"><div style="border:1px solid #bfe8d6;background:#effaf5;border-radius:12px;padding:16px 18px">
+  <div style="font-size:12px;letter-spacing:1.5px;color:#0f9a6b;font-weight:700;margin-bottom:6px">HOW TO PAY · ${esc(PAY_LABEL[m]).toUpperCase()}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${payRows}</table>
+  ${note ? `<p style="margin:10px 0 0;font-size:13px;color:#13261d;white-space:pre-wrap">${esc(note)}</p>` : ''}
+</div></td></tr>
+<tr><td style="padding:14px 26px 22px;font-size:13px;line-height:1.6;color:#13261d">Please put <b>${esc(o.order)}</b> in the ${m === 'zelle' ? 'memo' : 'reference'} so we can match your payment. Your order stays pending until we confirm the payment, then our team starts onboarding.<br><br>Questions? Reply to this email or write to <a href="mailto:${esc(fromEmail(env))}" style="color:#0f9a6b">${esc(fromEmail(env))}</a>.</td></tr>
+<tr><td style="background:#f6faf8;padding:14px 26px;font-size:11px;color:#7a948a">CallNexAI is a lead generation and customer connection provider, not an insurance carrier or agency.</td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject, text, html };
 }

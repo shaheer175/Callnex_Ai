@@ -1199,3 +1199,5 @@ body.has-sale{padding-top:42px}body.has-sale .nav{top:42px}
 @media (max-width:860px){.ltx-hero{grid-template-columns:1fr}.ltx-call{min-height:0;padding:14px 0}.ltx-split{grid-template-columns:1fr}.ltx-call-card{transform:none}}
 @media (max-width:560px){.ltx-steps{grid-template-columns:1fr}.ltx-vs{grid-template-columns:1fr}.ltx-vs-or{margin:0 auto}.ltx-ring{width:280px;height:280px;margin:-140px 0 0 -140px}.ltx-flow{grid-template-columns:1fr 18px 1fr 18px 1fr}.ltx-node small{display:none}.ltx-chips li{flex:1;min-width:0;padding:10px 12px}.ltx-chips b{font-size:15px}.ltx-chips span{font-size:11px}.ltx-band{padding:22px!important}.ltx-setup,.ltx-fe{padding:20px!important}}
 @media (prefers-reduced-motion:reduce){.ltx *,.ltx *::before,.ltx *::after{animation:none!important}.ltx-ticks li{opacity:1;transform:none}}
+
+.co-line[hidden],.pay-opt[hidden]{display:none!important}

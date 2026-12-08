@@ -13,7 +13,8 @@
 import { AGED_DEFAULT, CATALOG } from './_lib/data.js';
 import { h, fmtMoney, clean, hmacHex, timingSafeEqual, rateLimit, agedCfg, listOrders, loadOrder, saveOrder, readBody,
   ORDER_STAGES, orderStage, setOrderStage, APPT_STAGES, listAppts, loadAppt, saveAppt, verifyPassword,
-  catalogCfg, pricingFromForm, loadOffers, saveOffers, offerFromForm, offerState } from './_lib/core.js';
+  catalogCfg, pricingFromForm, loadOffers, saveOffers, offerFromForm, offerState,
+  PAY_LABEL, PAY_FIELDS, loadPayMethods, savePayMethods, payMethodsFromForm, payReady, invoiceEmail, sendMail, fromEmail, logError } from './_lib/core.js';
 
 const COOKIE = 'cnxadmin';
 const TTL = 8 * 3600;
@@ -102,6 +103,8 @@ tr.grp td{background:rgba(113,232,189,.05);padding-top:14px}table.price input{pa
 .oform label{display:block;font-size:12.5px;color:var(--mut);font-weight:600;margin:12px 0 0}.oform label input:not([type=checkbox]),.oform label select{display:block;width:100%;margin-top:5px;color:var(--txt)}.oform .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.oform fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding:8px 12px 12px}.oform legend{font-size:12.5px;color:var(--mut);font-weight:600;padding:0 4px}.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.oform label.ck,.checks label.ck{display:flex;gap:8px;align-items:center;color:var(--txt);font-weight:500;font-size:13.5px;margin-top:8px}.ck input{width:16px;height:16px;accent-color:#5fdcae}code{background:rgba(113,232,189,.12);padding:2px 7px;border-radius:6px;color:var(--mint)}button.danger{color:var(--red);border-color:rgba(255,90,90,.35)}a.btn{display:inline-block}a.btn:hover{text-decoration:none}@media (max-width:560px){.oform .row2,.checks{grid-template-columns:1fr}}
 table.ag{font-size:13px}table.ag td{padding:6px 8px}table.ag th{padding:6px 8px}table.ag input[type=text]{padding:6px 8px;width:auto}
 pre{white-space:pre-wrap;font-size:12px;color:var(--mut);margin:0}
+.paym-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.paym-h h2{margin:0 0 4px;font-size:17px}.paym-h p{margin:0;font-size:13px}.paym-st{margin:10px 0 12px}.paym .oform label textarea{display:block;width:100%;margin-top:5px;color:var(--txt);resize:vertical}
+.sw{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}.sw input{position:absolute;opacity:0;width:1px;height:1px}.sw span{width:40px;height:22px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;transition:.2s}.sw span::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#cfe;transition:.2s}.sw input:checked+span{background:linear-gradient(135deg,#71e8bd,#13bd86)}.sw input:checked+span::after{left:20px;background:#04100b}.sw input:focus-visible+span{outline:2px solid #71e8bd;outline-offset:2px}
 .login{min-height:100vh;display:grid;place-items:center;padding:24px}
 .lcard{width:min(400px,100%);padding:30px 28px;border-radius:20px;border:1px solid var(--line2);background:linear-gradient(170deg,rgba(13,39,29,.92),rgba(6,22,15,.92));box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(113,232,189,.05) inset}
 .lcard .cube-wrap{perspective:300px;display:grid;place-items:center;width:100%;height:76px;margin-bottom:6px}.lcard .cube{width:42px;height:42px}.lcard .cube i:nth-child(1){transform:translateZ(21px)}.lcard .cube i:nth-child(2){transform:rotateY(180deg) translateZ(21px)}.lcard .cube i:nth-child(3){transform:rotateY(90deg) translateZ(21px)}.lcard .cube i:nth-child(4){transform:rotateY(-90deg) translateZ(21px)}.lcard .cube i:nth-child(5){transform:rotateX(90deg) translateZ(21px)}.lcard .cube i:nth-child(6){transform:rotateX(-90deg) translateZ(21px)}
@@ -119,6 +122,7 @@ const ICON = {
   offers: '<path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
   pricing: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   aged: '<path d="M12 6v12M9 9h4.5a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3H15"/><circle cx="12" cy="12" r="9"/>',
+  payments: '<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M2 21h20M12 2 3 7h18z"/>',
 };
 
 function doc(title, body, status = 200, extra = {}) {
@@ -134,7 +138,7 @@ function shell(active, csrf, title, msg, body, opts = {}) {
   const nv = (tab, label, badge) => `<a class="nv${active === tab ? ' on' : ''}" href="/admin?tab=${tab}"${active === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[tab]}</svg>${label}${badge ? `<b>${badge}</b>` : ''}</a>`;
   return doc(title, `<div class="app">
 <aside class="side"><div class="brand">${CUBE}<div>CallNexAI<small>CRM</small></div></div>
-${nv('dashboard', 'Dashboard')}${nv('orders', 'Orders', opts.pending)}${nv('appointments', 'Appointments', opts.newAppts)}${nv('pricing', 'Pricing')}${nv('offers', 'Offers')}${nv('aged', 'Aged leads')}
+${nv('dashboard', 'Dashboard')}${nv('orders', 'Orders', opts.pending)}${nv('appointments', 'Appointments', opts.newAppts)}${nv('pricing', 'Pricing')}${nv('offers', 'Offers')}${nv('payments', 'Payments')}${nv('aged', 'Aged leads')}
 <form method="post"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf" value="${h(csrf)}"><button type="submit" class="ghost sm">Sign out</button></form></aside>
 <main class="main"><div class="head"><h1>${h(title)}</h1>${opts.headRight || ''}</div>
 ${msg ? `<div class="msg" role="status">${h(msg)}</div>` : ''}${body}</main></div>${opts.drawer || ''}`);
@@ -209,9 +213,11 @@ function orderDrawer(o, csrf, closeUrl) {
   </div>
   <h3>Payment</h3>
   <div class="grid">
-    <div><span>Method</span>${h(o.payment_method)} (${h(o.payment_mode)})</div>
+    <div><span>Method</span>${h(PAY_LABEL[o.payment_method] || o.payment_method)}${o.payment_mode === 'stripe' ? ' (Stripe)' : o.payment_mode === 'card-link' ? ' (send card link)' : ''}</div>
     <div><span>Status</span>${h(o.payment_status)}${o.paid_at ? ` · ${h(when(o.paid_at))} UTC` : ''}${o.marked_paid_by ? ` · by ${h(o.marked_paid_by)}` : ''}</div>
+    ${['zelle', 'ach'].includes(o.payment_method) ? `<div style="grid-column:1/-1"><span>Invoice</span>${o.invoiced_at ? `Emailed ${h(when(o.invoiced_at))} UTC` : 'Not emailed yet'}</div>` : ''}
   </div>
+  ${['zelle', 'ach'].includes(o.payment_method) && o.payment_status !== 'paid' ? `<div class="acts">${postBtn(csrf, { action: 'resend_invoice', order: o.order, back: self }, o.invoiced_at ? 'Resend invoice' : 'Send invoice', 'ghost sm')}</div>` : ''}
   <h3>Status history</h3>
   <ol class="tl">${hist.map((e) => `<li><b>${h(STAGE_LABEL[LEGACY[e.status] || e.status] || e.status)}</b><span>${h(when(e.at))} UTC${e.by ? ` · ${h(e.by)}` : ''}</span></li>`).join('')}</ol>
   <h3>Products</h3>${items}
@@ -371,6 +377,31 @@ document.querySelectorAll('table.price tr.row').forEach(function (tr) {
 }
 
 
+function paymentsPage(pm, csrf, msg, errors = []) {
+  const card = (m, title, blurb) => {
+    const c = pm[m], ready = payReady(pm, m);
+    const field = (fd) => fd.k === 'account_type'
+      ? `<label>${h(fd.label)}<select name="${m}_${fd.k}">${['Checking', 'Savings'].map((t) => `<option${c[fd.k] === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`
+      : fd.k === 'note' || fd.k === 'bank_address'
+        ? `<label>${h(fd.label)}<textarea name="${m}_${fd.k}" maxlength="${fd.max}" rows="2">${h(c[fd.k])}</textarea></label>`
+        : `<label>${h(fd.label)}${fd.req ? '' : ''}<input name="${m}_${fd.k}" value="${h(c[fd.k])}" maxlength="${fd.k === 'routing' ? 11 : fd.k === 'account' ? 21 : fd.max}"${fd.k === 'routing' || fd.k === 'account' ? ' inputmode="numeric" autocomplete="off"' : ''}></label>`;
+    return `<section class="panel pad paym">
+      <div class="paym-h"><div><h2>${title}</h2><p class="mut">${blurb}</p></div>
+        <label class="sw"><input type="checkbox" name="${m}_enabled"${c.enabled ? ' checked' : ''}><span></span>Offer at checkout</label></div>
+      <div class="paym-st">${c.enabled ? (ready ? '<span class="pill st-active">Live at checkout</span>' : '<span class="pill st-pending">Missing details</span>') : '<span class="pill st-cancelled">Off</span>'}</div>
+      <div class="oform">${PAY_FIELDS[m].map(field).join('')}</div>
+    </section>`;
+  };
+  return shell('payments', csrf, 'Payments', msg, `
+${errors.length ? `<div class="msg" role="alert" style="border-color:rgba(255,90,90,.5);background:rgba(255,90,90,.1)"><b>Nothing was saved.</b><br>${errors.map((e) => h(e)).join('<br>')}</div>` : ''}
+<p class="mut">Card payment is always offered. Turn on Zelle or ACH to add them at checkout. When a customer picks one, they get an invoice by email with the details below and the order number as the memo. The order stays <b>Pending</b> until you confirm the payment. The website never shows these details, only the invoice email does.</p>
+<form method="post" onsubmit="return confirm('Save payment methods? Checkout uses them immediately.')">
+  <input type="hidden" name="action" value="pay_save"><input type="hidden" name="csrf" value="${h(csrf)}">
+  <div class="two">${card('zelle', 'Zelle', 'Customer sends the amount with Zelle to your email or phone.')}${card('ach', 'ACH bank transfer', 'Customer pays from their bank to your business account.')}</div>
+  <div class="acts"><button type="submit">Save payment methods</button></div>
+</form>`);
+}
+
 function dashboardPage(orders, appts, csrf, msg, errs) {
   const c = counts(orders, appts);
   const paid = orders.filter((o) => o.payment_status === 'paid' && orderStage(o) !== 'cancelled');
@@ -528,6 +559,7 @@ export async function onRequestGet({ request, env }) {
   if (tab === 'aged') return agedPage(await agedCfg(env), csrf, msg);
   if (tab === 'pricing') return pricingPage(await catalogCfg(env), csrf, msg);
   if (tab === 'offers') return offersPage(await loadOffers(env), csrf, msg, p('edit'));
+  if (tab === 'payments') return paymentsPage(await loadPayMethods(env), csrf, msg);
   const [orders, appts] = await Promise.all([listOrders(env), listAppts(env)]);
   if (tab === 'orders') {
     const view = p('view') === 'table' ? 'table' : 'board';
@@ -596,6 +628,27 @@ export async function onRequestPost({ request, env }) {
   if (f.action === 'pricing_reset') {
     await env.STORE.delete('pricing');
     return redirect('/admin?tab=pricing&msg=' + encodeURIComponent('All package prices are back to the defaults.'));
+  }
+
+  if (f.action === 'pay_save') {
+    const { pm, errors } = payMethodsFromForm(f);
+    if (errors.length) return paymentsPage(pm, await csrfFor(env, exp), '', errors);
+    await savePayMethods(env, pm);
+    const on = ['zelle', 'ach'].filter((m) => pm[m].enabled).map((m) => PAY_LABEL[m]);
+    return redirect('/admin?tab=payments&msg=' + encodeURIComponent(`Payment methods saved. Checkout offers: Card${on.length ? `, ${on.join(', ')}` : ''}.`));
+  }
+  if (f.action === 'resend_invoice') {
+    const o = await loadOrder(env, f.order);
+    const back = safeBack(f.back, '/admin?tab=orders');
+    if (!o || !['zelle', 'ach'].includes(o.payment_method)) return redirect(withMsg(back, 'Order not found.'));
+    const pm = await loadPayMethods(env);
+    if (!payReady(pm, o.payment_method)) return redirect(withMsg(back, `${PAY_LABEL[o.payment_method]} details are not complete. Fill them in Payments first.`));
+    const inv = invoiceEmail(env, o, pm);
+    const r = await sendMail(env, [o.customer.email], inv.subject, `Hi ${o.customer.name},\n\nHere is your CallNexAI invoice.\n\n${inv.text}`, fromEmail(env), inv.html);
+    if (!r.ok) { await logError(env, `invoice ${o.order}: ${r.why}`); return redirect(withMsg(back, `Invoice could not be sent: ${r.why}`.slice(0, 200))); }
+    o.invoiced_at = new Date().toISOString();
+    await saveOrder(env, o);
+    return redirect(withMsg(back, `Invoice emailed to ${o.customer.email}.`));
   }
 
   if (f.action === 'clear_errors') {
