@@ -202,6 +202,8 @@
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
       .then(function (d) {
         if (d && d.ok) {
+          var svcSel = $('#f-service');
+          if (window.fbq) window.fbq('track', 'Lead', { content_name: (svcSel && svcSel.value) || 'website form' });
           form.reset(); progress();
           showThanks('CallNexAI · Request received', 'Thank you!', 'Your appointment request has been submitted successfully. Our team will review your details and follow up with you soon.');
         } else { throw new Error(((d && d.error) || 'failed') + (d && d.why ? ' [' + String(d.why).slice(0, 200) + ']' : '')); }
@@ -359,6 +361,7 @@
     lastLead = payload;
     botSay('Sending your details to the team...', []);
     postJSON('/api/send', payload).then(function (r) {
+      if (r.ok && window.fbq) window.fbq('track', 'Lead', { content_name: payload.service || 'chat assistant' });
       if (r.ok) botSay('Done! Our team has your details and will follow up soon. Anything else I can help with?', MAIN_CHIPS);
       else botSay('I couldn’t send that just now. ' + ((r.why || r.error) ? '(' + String(r.why || r.error).slice(0, 220) + ') ' : '') + 'You can try again, or email ' + EMAIL + '.', ['Try again', 'Go to the form']);
     }).catch(function () { botSay('I couldn’t reach the server. You can try again, or email ' + EMAIL + '.', ['Try again', 'Go to the form']); });

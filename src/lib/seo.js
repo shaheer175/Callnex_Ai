@@ -5,6 +5,12 @@
  */
 export const SITE = 'https://callnexai.com';
 
+/*
+ * Meta (Facebook/Instagram) Pixel ID from Events Manager. Leave empty to keep the Pixel off.
+ * When set, every page sends PageView and the contact form / chat send a Lead event.
+ */
+export const META_PIXEL_ID = '';
+
 export const SAME_AS = [
   'https://www.instagram.com/callnex_ai',
   'https://www.facebook.com/share/1JSLQNkZBr/',

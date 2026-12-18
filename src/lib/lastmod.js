@@ -18,6 +18,7 @@ const PAGES = {
   '/aca': '2026-12-08',
   '/mortgage-protection': '2026-12-08',
   '/iul': '2026-12-08',
+  '/privacy': '2026-12-18',
   ...Object.fromEntries(GUIDES.map((g) => [`/guides/${g.slug}`, g.reviewed])),
 };
 
